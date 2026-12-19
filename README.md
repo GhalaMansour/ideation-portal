@@ -1,0 +1,251 @@
+# Ideation Portal
+
+A working prototype of the idea intake the discussion paper describes in §06,
+built to be argued with.
+
+**Nothing here is approved.** The paper is at version 0.2, the Council has not
+met, and the department list and the four strategic dimensions are proposals.
+
+```
+python -m http.server 8000     # then open http://localhost:8000
+node test.js                   # 45 checks on the rules
+```
+
+No build step, no dependencies, no backend. The register lives in the browser's
+`localStorage`. Nothing is sent anywhere.
+
+---
+
+## Why it is shaped this way
+
+Mohammed Gad's note of ~13 December proposed *"an AI chatbot that interacts with
+employees when they submit ideas… challenge and refine the idea, search for
+similar submissions."* Three verbs: **interacts**, **challenges and refines**,
+**searches for similar**.
+
+The research on why employee idea programmes die adds a fourth, and it outweighs
+the other three. The most-cited reason people stop submitting is that an earlier
+idea vanished with no answer; programmes that do not close the loop are reported
+to lose most of their participation inside six months, and the usual
+implementation rate quoted for a suggestion box is 2–3%. Digital portals fail
+for the same reason wooden boxes do.
+
+So the portal is three chapters, and the third is the one that decides whether
+there is a second year.
+
+---
+
+## Chapter one — it asks, and then it stops
+
+One box. Then **at most two turns of at most two questions**: four in the worst
+case, often none.
+
+Eight things make an idea reviewable. Each carries a weight — how much its
+absence would change a decision — and they sum to 100:
+
+| | weight | what it decides |
+|---|---|---|
+| what goes wrong | 26 | everything; this is what is read |
+| what it costs | 15 | the baseline, and so whether value can ever be proven |
+| how often | 13 | size; an idea with no rate cannot be ranked against another |
+| where in the work | 11 | which department owns it |
+| who is affected | 11 | reach, and who would have to adopt the change |
+| which other teams | 9 | the technical level |
+| where the data lives | 8 | whether it is reachable and authorized |
+| what they do today | 7 | whether something simpler already exists |
+
+Each turn it re-reads **everything said so far**, scores it, and asks for the
+heaviest thing still missing. Asking for the heaviest gap first is how
+task-oriented dialogue systems choose a next question.
+
+**It stops at 78%, or after two turns, whichever is first.** That is the
+published heuristic from LLM interview systems — end on a slot-fill rate or a
+turn cap — and it is deliberately kept out of the model's hands. A model asked
+whether it has heard enough will keep going. The cap is enforced in the page
+*and* in the worker, because it is the one promise made to an employee in
+writing and a prompt is not a guarantee.
+
+Whatever is still missing is **handed to the department**, named on screen to
+both sides. A department is better placed to ask than a form is.
+
+There is also a **"that is enough — send it now"** button on every turn. Taking
+it is honest rather than punished: the idea goes through, and its evidence score
+simply shows what it shows.
+
+## Chapter two — it pushes back, once
+
+Gad's second verb. Four patterns, most specific first:
+
+- **a solution with no problem** — "we need a dashboard". Counter-tested, so a
+  solution offered *with* its problem passes.
+- **a judgement with no number** — "slow", "painful", "always", and no figure
+  anywhere.
+- **blaming people** — a system cannot be built to make somebody care.
+- **under ten words** — too short for a reviewer to act on.
+
+One at a time, each a single line plus what would fix it, and all of them
+ignorable. A wall of criticism on a first submission teaches people not to send
+a second.
+
+## Chapter two, continued — it looks for you in the register
+
+TF–IDF cosine over every idea already submitted, in the page, with no model and
+no network. The threshold was **measured, not guessed**:
+
+```
+genuinely the same problem   16.8%  ·  24.4%  ·  37.0%
+highest unrelated pair        8.9%
+threshold                    13%
+```
+
+Re-measure when the register grows; the gap is a property of these documents.
+`similarTo(text, entries, 0)` returns everything unfiltered, which is how those
+numbers were taken.
+
+Two deliberate limits:
+
+- **It surfaces, it never merges.** IdeaScale works the same way and is right: a
+  merge is a judgement about two people's work and belongs to a reviewer.
+- **It shows the shared words.** A similarity score with no reason is something
+  nobody can argue with, which makes it useless to the person it is shown to.
+
+### Two searches, and when each runs
+
+**Words** (`engine.js`, always available). TF–IDF cosine, in the page, with no
+model and no network. A small synonym layer — depot→office, components→part,
+cleared→approved — bridges the obvious domain equivalences. It is query
+expansion, and it is a patch: lexical matching cannot see a true paraphrase.
+
+**Meaning** (`POST /similar`, when the worker is configured). Each text becomes
+768 numbers positioned so that things that mean the same land near each other,
+and "near" is the angle between two lists. Runs on Cloudflare Workers AI
+(`@cf/baai/bge-base-en-v1.5`), so it needs no second API key and no vector
+database — the page sends the register, the worker embeds it in one call and
+returns the scores.
+
+The difference, measured on the same pair:
+
+| | by words | by meaning |
+|---|---|---|
+| IDEA-0001 vs a fresh report of the same problem, no shared vocabulary | **15%** | **88%** |
+
+The page says on screen which one ran, and when it is the word search it says
+what that cannot do. Scaling note: `/similar` re-embeds the whole register each
+call, which is fine to a few hundred ideas. Past that, embed an idea once when
+it is written and keep the vector with the record; nothing else changes,
+because the comparison is still a dot product.
+
+`EMBED_AT = 0.62` in `app.js` is a **starting point, not a measurement**. The
+word threshold was measured against this register; do the same before trusting
+this one on real submissions — `window.__embedScores` holds every score from
+the last call.
+
+## Chapter three — it comes back
+
+The part nobody builds, and the part that decides everything.
+
+- **A clock, visible at submission.** L1 three days, L2 ten, L3 twenty-one. The
+  promise is an *answer*, so the clock stops at the decision, not at the
+  outcome.
+- **Overdue is public.** Late ideas show as late in the register and on the
+  Council view, not only to the person waiting.
+- **"My ideas".** Every status change writes a line saying what was decided, by
+  whom, and why.
+- **A decision cannot be silent.** Rejecting, merging or prioritizing requires a
+  name and three lines — *what we decided · why · what happens next* — and the
+  portal will not save without them. The worst outcome in every study is not
+  rejection; it is rejection with no explanation.
+
+---
+
+## The three gaps the market leaves open
+
+Independent reviews of Brightidea, Sideways 6 and Qmarkets name the same three
+things as *not* core capabilities of any of them. All three are what the paper
+asks for, and all three are here.
+
+**Strategic alignment, said to the submitter** (§02). Growth · Cost and
+productivity · Risk and compliance · Customer experience, with one line on why,
+at the moment of submission — not a tag a reviewer applies later.
+
+**Expert routing informed by evaluation history** (§03). The register already
+records who decided what and how long they took, so a new idea goes to a named
+person with their record printed beside them: *"Nasser has screened 1 Service
+idea, 1 of which went forward, in a median of 7 days."* No model needed. A
+reviewer whose record is visible has a reason to answer.
+
+**Connected pilot governance** (§08, §09). A pilot carries the baseline captured
+at intake, its target, its review date, and afterwards what happened **with its
+caveat written in**.
+
+---
+
+## Scoring — confidence is counted, not felt
+
+RICE-shaped. Both ICE and RICE die on the same weakness: the model lives or dies
+on Confidence, and Confidence is the number people invent. Two reviewers score
+the same idea differently and the ranking means nothing.
+
+So **no one types it**. It is derived from what the intake captured — is there a
+figure anywhere, was the cost described, is there a rate, does the data sit in a
+system that could be checked later, is anybody named — and it **caps the value**.
+The evidence is listed item by item, including what is missing.
+
+Two numbers, never one:
+
+- **Size** = reach × impact × confidence — how big the problem is
+- **Worth doing first** = size ÷ effort of its level — what to do about it
+
+One quotient alone lets a cheap L1 outrank a serious L3 with nobody able to see
+it happening.
+
+This is what §01 asks for. *No portion of the growth target is attributed to AI
+without evidence* — and a high value sitting on low confidence is exactly the
+attribution the paper refuses, made visible before anyone acts on it.
+
+---
+
+## Files
+
+| | |
+|---|---|
+| `engine.js` | all the thinking, no DOM. Slots, stopping rule, challenges, routing, levels, alignment, similarity, scoring, owner-from-history |
+| `app.js` | five screens and the register |
+| `test.js` | 45 checks. `node test.js` |
+| `index.html` · `style.css` | the page |
+| `ai-worker/` | Cloudflare Worker. `POST /turn` writes the questions and the routing (needs the Anthropic key); `POST /similar` compares ideas by meaning (needs only the Workers AI binding, no key) |
+
+`config.js` ships with `aiEndpoint: ""` **on purpose**. With it empty every
+screen still works, driven by the built-in rules and labelled as such. Point it
+at a worker and the model writes the questions and makes the routing call
+instead — but the stopping rule and the confidence score stay in the page.
+
+A production endpoint has to be owned by JCA: the key, the account and the bill.
+No key belongs in this repository, and the prototype must never run on a
+personal one. Note also that `ALLOWED_ORIGINS` is **not** access control —
+browsers enforce CORS, a direct POST does not.
+
+---
+
+## Known limits
+
+- **The meaning threshold is unmeasured.** 0.62 is a reasonable starting point
+  for this embedding model, not a number taken from data. Measure it the way
+  `SIMILAR_AT` was measured, on real submissions, before relying on it.
+- **With no worker, similarity is lexical** and will miss a true paraphrase.
+  The page says so on screen rather than pretending otherwise.
+- **The four strategic dimensions are placeholders** until §02's own rows are
+  confirmed.
+- **The offline rules are keyword rules**, and say so on screen. Rewording a
+  single demo line once moved a field-service problem into Sales, because
+  "technician" and "spare part" were doing all the work and "depot" and "trip"
+  did none. `test.js` now holds every department written the way people write.
+- **No authentication, no backend, no notifications off the page.** The clock is
+  real; the email it would send is not.
+
+## Not built
+
+- §08 scoring gates and weights beyond the evidence score
+- §09 eight-stage lifecycle beyond the eight statuses here
+- §11 reporting dimensions
+- Clustering across the register, as opposed to pairwise matching

@@ -1,0 +1,26 @@
+name = "jca-ideation"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Workers AI. This is what POST /similar uses to compare ideas by
+# MEANING instead of by shared words. It needs no second API key and
+# no vector database: the page sends the register, the worker embeds
+# it in one call and returns the scores.
+[ai]
+binding = "AI"
+
+[vars]
+# Only these origins may call the worker. Comma-separated, no trailing
+# slash. NOTE: this is not access control. CORS is enforced by
+# browsers; a direct POST can send any Origin it likes. A production
+# endpoint needs real authentication in front of it.
+ALLOWED_ORIGINS = "https://ghalamansour.github.io"
+
+# The Anthropic key is NOT here, and never goes in this repository.
+# It is set once, encrypted, with:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#
+# POST /turn needs it. POST /similar does not — it only needs the AI
+# binding above, so the meaning search can run even with no Anthropic
+# account at all.

@@ -246,7 +246,17 @@ function act(label, fn, primary = false, quiet = false) {
   b.onclick = () => { collect(); $('error').textContent = ''; fn(); };
   $('actions').appendChild(b);
 }
+/* An error is the portal talking to a person, so it is spoken, not
+   furniture - and at the very first screen nothing has been detected
+   yet, so read the box he is looking at rather than waiting for a
+   turn that a refusal means never happens. */
 function fail(t) { $('error').textContent = t; return false; }
+
+function failSpoken(key) {
+  const box = document.querySelector('[data-open-text]');
+  if (box && box.value.trim()) LANG = langOf(box.value);
+  return fail(S(key));
+}
 
 function collect() {
   if (!s) return;
@@ -379,7 +389,7 @@ async function readTurn() {
      this was meant to fix. */
   setLang(langOf(said));
   if (!s.problem || s.problem.split(/\s+/).filter(Boolean).length < 4) {
-    return fail('Write a sentence or two first — what happens, and what goes wrong because of it.');
+    return failSpoken('errTooShort');
   }
 
   if (AI_ENDPOINT) { s.thinking = true; render(); }
@@ -555,8 +565,8 @@ function decide() {
 }
 
 function send() {
-  if (!s.submitter) return fail('Put your name in, so somebody can come back to you.');
-  if (!s.dept) return fail('Pick a department — the assistant could not tell, and a reviewer needs one.');
+  if (!s.submitter) return failSpoken('errNoName');
+  if (!s.dept) return failSpoken('errNoDept');
 
   const id = nextId();
   const rec = {

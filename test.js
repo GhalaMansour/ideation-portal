@@ -457,6 +457,7 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
 (function () {
   const fs = require('fs'), path = require('path');
   const lang = fs.readFileSync(path.join(__dirname, 'lang.js'), 'utf8');
+  const STR  = require('./lang.js').STR;
   const app  = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
 
   console.log('\n--- THE INTERFACE IS ENGLISH ---');
@@ -474,6 +475,16 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
      only the questions: an Arabic question wrapped in "I have read
      it" and "Right - that is enough to route it" is half a job. */
   check('the portal speaks his language', /function S\(k\) \{ return window\.I18N \? window\.I18N\.S\(k, LANG\)/.test(app), true);
+  /* A refusal is the portal talking to him too, and it is the one
+     place with no detected turn to go on - a submission refused at
+     the door never produced one. Found by walking the live site in
+     Arabic and being turned away in English. */
+  check('refusals are spoken, not furniture', /function failSpoken/.test(app), true);
+  check('a refusal reads the box he is looking at', /LANG = langOf\(box\.value\)/.test(app), true);
+  for (const k of ['errTooShort', 'errNoName', 'errNoDept']) {
+    check('"' + k + '" has both sides', !!(STR[k] && STR[k].en && STR[k].ar), true);
+    check('"' + k + '" is spoken', app.includes("failSpoken('" + k + "')"), true);
+  }
   for (const k of ['reflHas', 'doneLine', 'portal', 'you', 'dupShort', 'sentLine']) {
     check('"' + k + '" follows the submitter', app.includes("S('" + k + "')"), true);
   }

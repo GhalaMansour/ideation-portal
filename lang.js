@@ -313,6 +313,15 @@
 
     whatHappened: { en: 'What happened',              ar: 'وش صار' },
 
+    /* Spoken, not furniture: these are the portal telling a person
+       his submission cannot go through, so they go through S(). */
+    errTooShort:  { en: 'Write a sentence or two first — what happens, and what goes wrong because of it.',
+                    ar: 'اكتب جملة أو جملتين أول — وش يصير، ووش يروح غلط بسببه.' },
+    errNoName:    { en: 'Put your name in, so somebody can come back to you.',
+                    ar: 'حط اسمك، عشان أحد يقدر يرجع لك.' },
+    errNoDept:    { en: 'Pick a department — the assistant could not tell, and a reviewer needs one.',
+                    ar: 'اختر قسماً — المساعد ما قدر يحدده، والمراجع يحتاج واحداً.' },
+
     /* The statuses. Keyed by their English value, which is what is
        stored on every entry: translating the DATA would break every
        record saved before today, so only the label is translated. */

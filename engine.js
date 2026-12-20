@@ -552,58 +552,58 @@ function challengeFor(text, alreadyShown) {
    ============================================================ */
 
 const DEPARTMENTS = [
-  { name: 'Service', owns: 'field service, installed equipment, customer sites and call-outs',
+  { name: 'Service', owns: 'field service, installed equipment, customer sites and call-outs', ownsAr: 'الخدمة الميدانية والمعدات المركّبة ومواقع العملاء والبلاغات',
     ask: 'Which sites, customers or equipment does this affect?',
     match: /\b(service|technician|engineer visit|field|site|depot|call ?out|maintenance|spare|parts?\b|breakdown|repair|installed|warranty|chiller|hvac|trip|van|toolkit)/i },
 
-  { name: 'Manufacturing', owns: 'production lines, assembly, plant output and scheduling',
+  { name: 'Manufacturing', owns: 'production lines, assembly, plant output and scheduling', ownsAr: 'خطوط الإنتاج والتجميع ومخرجات المصنع والجدولة',
     ask: 'Which production line or stage is affected?',
     match: /\b(production|manufactur|assembly|plant|factory|shop floor|output|shift|machine|downtime|\bwip\b)/i },
 
-  { name: 'Quality', owns: 'standards, inspection, non-conformance and audits',
+  { name: 'Quality', owns: 'standards, inspection, non-conformance and audits', ownsAr: 'المعايير والفحص وحالات عدم المطابقة والتدقيق',
     ask: 'Which standard, control point or inspection does this touch?',
     match: /\b(quality|defect|non.?conformance|\bncr\b|inspect|audit|\biso\b|standard|rework|scrap|calibration|tolerance)/i },
 
-  { name: 'Finance', owns: 'invoicing, payment, costing, budgets and closing',
+  { name: 'Finance', owns: 'invoicing, payment, costing, budgets and closing', ownsAr: 'الفوترة والدفع والتكاليف والميزانيات والإقفال',
     ask: 'Which financial process and which period does this affect?',
     match: /\b(invoice|payment|costing|budget|finance|accounting|ledger|receivable|payable|margin|month end|cash|reconcil)/i },
 
-  { name: 'Strategy', owns: 'market analysis, planning and corporate initiatives',
+  { name: 'Strategy', owns: 'market analysis, planning and corporate initiatives', ownsAr: 'تحليل السوق والتخطيط والمبادرات المؤسسية',
     ask: 'Which decision or planning cycle depends on this?',
     match: /\b(strategy|strategic|market|competitor|planning|forecast|growth|expansion|business case|portfolio)/i },
 
-  { name: 'IT', owns: 'systems, access, infrastructure and integrations',
+  { name: 'IT', owns: 'systems, access, infrastructure and integrations', ownsAr: 'الأنظمة والصلاحيات والبنية التحتية والتكاملات',
     ask: 'Which system or application is involved, and who administers it today?',
     match: /\b(software|application|access|login|password|server|network|integration|\bsap\b|\berp\b|licen[cs]e|database|it team|helpdesk|interface)/i },
 
-  { name: 'Sales', owns: 'enquiries, tenders, quotations and customer relationships',
+  { name: 'Sales', owns: 'enquiries, tenders, quotations and customer relationships', ownsAr: 'الاستفسارات والمناقصات وعروض الأسعار وعلاقات العملاء',
     ask: 'Which customers or opportunities are affected, and roughly how many?',
     match: /\b(sales|enquir|inquir|tender|bid\b|quotation|quote|proposal|lead time|sales lead|opportunit|pipeline|customer request|customer enquir|rfq|rfp|win rate|account manager)/i },
 
-  { name: 'HR', owns: 'hiring, employee records, policy and employee services',
+  { name: 'HR', owns: 'hiring, employee records, policy and employee services', ownsAr: 'التوظيف وسجلات الموظفين والسياسات وخدمات الموظفين',
     ask: 'Which employee group does this affect?',
     match: /\b(\bhr\b|employee|staff|hiring|recruit|onboard|joiner|leave request|payroll|appraisal|resignation|headcount)/i },
 
-  { name: 'Security', owns: 'site security, safety, access control and incident reporting',
+  { name: 'Security', owns: 'site security, safety, access control and incident reporting', ownsAr: 'أمن المواقع والسلامة والتحكم بالدخول والإبلاغ عن الحوادث',
     ask: 'Which site, area or asset does this concern?',
     /* safety|accident|injur|hazard|permit were missing until an Arabic
        test routed two safety incidents and a work-permit delay to IT on
        the word "access". The same sentence in English did the same. */
     match: /\b(security|safety|accident|injur|hazard|\bppe\b|work permit|permit to work|permit|guard|badge|gate pass|cctv|surveillance|incident|intrusion|visitor|access control|patrol)/i },
 
-  { name: 'Training', owns: 'courses, certification and competency',
+  { name: 'Training', owns: 'courses, certification and competency', ownsAr: 'الدورات والشهادات والجدارات',
     ask: 'Which role or competency is this training for?',
     match: /\b(training|course|certif|competenc|skill|workshop|induction|learning|qualification|refresher)/i },
 
-  { name: 'Continuous Improvement', owns: 'process mapping, KPIs and improvement projects',
+  { name: 'Continuous Improvement', owns: 'process mapping, KPIs and improvement projects', ownsAr: 'رسم العمليات ومؤشرات الأداء ومشاريع التحسين',
     ask: 'Has this process been mapped, and what does its KPI say today?',
     match: /\b(improvement|kaizen|lean|six sigma|process map|\bkpi\b|waste|cycle time|bottleneck|standard work|\bvsm\b)/i },
 
-  { name: 'Marketing', owns: 'brand, campaigns and communications',
+  { name: 'Marketing', owns: 'brand, campaigns and communications', ownsAr: 'العلامة التجارية والحملات والاتصال',
     ask: 'Which audience or channel does this concern?',
     match: /\b(marketing|brand|campaign|advertis|social media|website|content|communication|exhibition|collateral)/i },
 
-  { name: 'Legal', owns: 'contracts, compliance and obligations',
+  { name: 'Legal', owns: 'contracts, compliance and obligations', ownsAr: 'العقود والامتثال والالتزامات',
     ask: 'Which contract type or obligation is involved?',
     match: /\b(legal|contract|clause|liabilit|complian|regulation|agreement|terms|dispute|penalt|warranty claim)/i }
 ];
@@ -619,7 +619,14 @@ function routeOf(text) {
   if (!scored.length) return { dept: null, why: '', rival: null };
   return {
     dept: scored[0].d,
+    /* Both languages are composed here rather than in the page,
+       because the sentence is built from the department's own
+       description and only the engine holds that. The department
+       NAME stays English in both: it is the organisation's own name
+       for itself, and a reviewer and a technician discussing
+       "Service" should be saying the same word. */
     why: 'This is about ' + scored[0].d.owns + ', which ' + scored[0].d.name + ' owns.',
+    whyAr: '\u0647\u0630\u064a \u0639\u0646 ' + (scored[0].d.ownsAr || scored[0].d.owns) + '\u060c \u0648\u0647\u0630\u0627 \u0634\u063a\u0644 ' + scored[0].d.name + '.',
     /* A close second is worth saying out loud. Silent arbitration
        between two plausible owners is how an idea ends up in the
        wrong queue and nobody can see why. */
@@ -678,13 +685,16 @@ function levelOf(text, ownDept) {
   if (named.length && !denied) {
     const uniq = [...new Set(named)];
     return { level: 'L3',
-      why: 'You named ' + uniq.slice(0, 3).join(', ') + ', so more than one department has to change how it works.' };
+      why: 'You named ' + uniq.slice(0, 3).join(', ') + ', so more than one department has to change how it works.',
+      whyAr: '\u0630\u0643\u0631\u062a ' + uniq.slice(0, 3).join('\u060c ') + '\u060c \u0641\u0623\u0643\u062b\u0631 \u0645\u0646 \u0642\u0633\u0645 \u0644\u0627\u0632\u0645 \u064a\u063a\u064a\u0631 \u0637\u0631\u064a\u0642\u0629 \u0634\u063a\u0644\u0647.' };
   }
   if (/\b(access|permission|approval to|reset|unlock|add (a )?user|existing report|already exists|already have|an account|licen[cs]e)\b/.test(t)
       && !/\b(build|create|new report|new system|automat|integrat)\b/.test(t)) {
-    return { level: 'L1', why: 'An existing service or permission, with no build work described.' };
+    return { level: 'L1', why: 'An existing service or permission, with no build work described.',
+             whyAr: '\u062e\u062f\u0645\u0629 \u0645\u0648\u062c\u0648\u062f\u0629 \u0623\u0648 \u0635\u0644\u0627\u062d\u064a\u0629\u060c \u0648\u0645\u0627 \u0641\u064a\u0647 \u0634\u063a\u0644 \u0628\u0646\u0627\u0621 \u0645\u0648\u0635\u0648\u0641.' };
   }
-  return { level: 'L2', why: 'Build work inside one department, on information that department already holds.' };
+  return { level: 'L2', why: 'Build work inside one department, on information that department already holds.',
+           whyAr: '\u0634\u063a\u0644 \u0628\u0646\u0627\u0621 \u062f\u0627\u062e\u0644 \u0642\u0633\u0645 \u0648\u0627\u062d\u062f\u060c \u0639\u0644\u0649 \u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u0642\u0633\u0645 \u0639\u0646\u062f\u0647 \u0623\u0635\u0644\u0627\u064b.' };
 }
 
 /* ============================================================
@@ -731,9 +741,17 @@ function alignOf(text) {
     .sort((a, b) => b.hits - a.hits);
   if (!scored.length) {
     return { name: null,
-      line: 'No clear link to a strategic dimension yet. That is not a rejection — it means the case has to be made on the department\u2019s own terms.' };
+      line: 'No clear link to a strategic dimension yet. That is not a rejection — it means the case has to be made on the department\u2019s own terms.',
+      lineAr: '\u0645\u0627 \u0641\u064a\u0647 \u0631\u0628\u0637 \u0648\u0627\u0636\u062d \u0628\u0628\u0639\u062f \u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a \u0644\u062d\u062f \u0627\u0644\u0622\u0646. \u0648\u0647\u0630\u0627 \u0645\u0648 \u0631\u0641\u0636 \u2014 \u064a\u0639\u0646\u064a \u0627\u0644\u062d\u062c\u0629 \u0644\u0627\u0632\u0645 \u062a\u064f\u0628\u0646\u0649 \u0639\u0644\u0649 \u0634\u0631\u0648\u0637 \u0627\u0644\u0642\u0633\u0645 \u0646\u0641\u0633\u0647.' };
   }
-  return { name: scored[0].x.name, line: scored[0].x.line, owns: scored[0].x.owns };
+  /* The Arabic was being dropped HERE, not missing from the data:
+     the dimension carried nameAr and lineAr and this line built a
+     fresh object without them, so the one strategic sentence the
+     submitter reads came back in English however well the rest of
+     the page spoke to him. */
+  return { name: scored[0].x.name, nameAr: scored[0].x.nameAr,
+           line: scored[0].x.line, lineAr: scored[0].x.lineAr,
+           owns: scored[0].x.owns, ownsAr: scored[0].x.ownsAr };
 }
 
 /* ============================================================
@@ -892,15 +910,20 @@ function scoreOf(idea) {
      confidence is what it is and what would move it. */
   const evidence = [
     { got: NUM.test(fold(all)), weight: 0.30,
-      have: 'A figure was given at intake.', missing: 'No figure anywhere — the baseline is a word, not a number.' },
+      have: 'A figure was given at intake.', haveAr: 'فيه رقم مُعطى عند الاستلام.',
+      missing: 'No figure anywhere — the baseline is a word, not a number.', missingAr: 'ما فيه ولا رقم — خط الأساس كلمة، مو رقم.' },
     { got: filled.cost, weight: 0.20,
-      have: 'The cost of it going wrong was described.', missing: 'The cost of it going wrong was never described.' },
+      have: 'The cost of it going wrong was described.', haveAr: 'تكلفة الغلط موصوفة.',
+      missing: 'The cost of it going wrong was never described.', missingAr: 'تكلفة الغلط ما انوصفت أبداً.' },
     { got: filled.frequency, weight: 0.20,
-      have: 'A rate was given, so the annual size can be worked out.', missing: 'No rate, so the annual size cannot be worked out.' },
+      have: 'A rate was given, so the annual size can be worked out.', haveAr: 'فيه معدّل، فالحجم السنوي يُحسب.',
+      missing: 'No rate, so the annual size cannot be worked out.', missingAr: 'ما فيه معدّل، فالحجم السنوي ما يُحسب.' },
     { got: /\b(system|sap|erp|crm|excel|spreadsheet|sharepoint|database|portal|mailbox|log|record)\b/.test(t), weight: 0.20,
-      have: 'The data sits in a system, so the baseline can be verified later.', missing: 'The data is not in a system, so no one can check the baseline afterwards.' },
+      have: 'The data sits in a system, so the baseline can be verified later.', haveAr: 'البيانات في نظام، فخط الأساس يمكن التحقق منه بعدين.',
+      missing: 'The data is not in a system, so no one can check the baseline afterwards.', missingAr: 'البيانات مو في نظام، فما أحد يقدر يتحقق من خط الأساس بعدين.' },
     { got: !!String(idea.submitter || '').trim(), weight: 0.10,
-      have: 'A named person owns the description.', missing: 'Nobody is named, so there is no one to verify it with.' }
+      have: 'A named person owns the description.', haveAr: 'فيه شخص مسمّى صاحب الوصف.',
+      missing: 'Nobody is named, so there is no one to verify it with.', missingAr: 'ما فيه أحد مسمّى، فما فيه مين نتحقق معه.' }
   ];
   const confidence = evidence.reduce((n, e) => n + (e.got ? e.weight : 0), 0);
 
@@ -916,7 +939,8 @@ function scoreOf(idea) {
     /* Capped by evidence, never by enthusiasm. A reviewer reading
        "provisional" knows not to put it in front of the Council
        as a number. */
-    grade: confidence >= 0.7 ? 'Evidenced' : confidence >= 0.45 ? 'Partial' : 'Provisional'
+    grade:   confidence >= 0.7 ? 'Evidenced' : confidence >= 0.45 ? 'Partial' : 'Provisional',
+    gradeAr: confidence >= 0.7 ? '\u0645\u0648\u062b\u0651\u0642' : confidence >= 0.45 ? '\u062c\u0632\u0626\u064a' : '\u0645\u0628\u062f\u0626\u064a'
   };
 }
 
@@ -951,7 +975,19 @@ function ownerFor(dept, entries) {
     name: r.name, handled: r.handled, progressed: r.progressed, median,
     line: r.name + ' has screened ' + r.handled + ' ' + dept + ' ' + (r.handled === 1 ? 'idea' : 'ideas')
         + (r.progressed ? ', ' + r.progressed + ' of which went forward' : '')
-        + (median != null ? ', in a median of ' + median + ' days' : '') + '.'
+        + (median != null ? ', in a median of ' + median + ' days' : '') + '.',
+    /* Arabic counts in three: one takes the singular, two the dual
+       with no numeral, three and up the numeral with a plural. */
+    lineAr: r.name + ' \u0641\u0631\u0632 '
+        + (r.handled === 1 ? '\u0641\u0643\u0631\u0629 ' + dept + ' \u0648\u0627\u062d\u062f\u0629'
+         : r.handled === 2 ? '\u0641\u0643\u0631\u062a\u064a ' + dept
+         : r.handled + ' \u0623\u0641\u0643\u0627\u0631 \u0644\u0640' + dept)
+        + (r.progressed ? '\u060c \u0645\u0636\u062a \u0645\u0646\u0647\u0627 '
+            + (r.progressed === 1 ? '\u0648\u0627\u062d\u062f\u0629'
+             : r.progressed === 2 ? '\u062b\u0646\u062a\u064a\u0646' : r.progressed) : '')
+        + (median != null ? '\u060c \u0628\u0648\u0633\u064a\u0637 '
+            + (median === 1 ? '\u064a\u0648\u0645' : median === 2 ? '\u064a\u0648\u0645\u064a\u0646'
+             : median + ' \u0623\u064a\u0627\u0645') : '') + '.'
   };
 }
 

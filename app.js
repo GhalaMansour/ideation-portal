@@ -484,13 +484,21 @@ function decide() {
   /* With no department the old fallback built "This is about work this
      department owns, which  owns." — a broken sentence shown to the one
      submitter the portal had already failed. */
+  /* The model writes in the submitter's language already, so its
+     sentence is used as-is. The offline rules compose both, and
+     ask() picks. A department the submitter CHANGED by hand gets the
+     sentence built here from its own description. */
+  const ownsNow = E.deptNamed(s.dept) || {};
   s.why = (aiDept && ai.why)
     || (!s.dept ? ''
-    : s.dept === (rt.dept && rt.dept.name) ? rt.why
-    : 'This is about ' + ((E.deptNamed(s.dept) || {}).owns || 'the work that department owns') + ', which ' + s.dept + ' owns.');
+    : s.dept === (rt.dept && rt.dept.name) ? ask(rt, 'why')
+    : (LANG === 'ar'
+        ? '\u0647\u0630\u064a \u0639\u0646 ' + (ownsNow.ownsAr || ownsNow.owns || '\u0634\u063a\u0644 \u0647\u0630\u0627 \u0627\u0644\u0642\u0633\u0645') + '\u060c \u0648\u0647\u0630\u0627 \u0634\u063a\u0644 ' + s.dept + '.'
+        : 'This is about ' + (ownsNow.owns || 'the work that department owns') + ', which ' + s.dept + ' owns.'));
   s.rival = (ai && ai.rival) || (aiDept ? null : rt.rival);
   s.level = aiLevel || lv.level;
-  s.whyLevel = (aiLevel && ai.whyLevel) || (s.level === lv.level ? lv.why : E.LEVELS[s.level].blurb);
+  s.whyLevel = (aiLevel && ai.whyLevel)
+    || (s.level === lv.level ? ask(lv, 'why') : ask(E.LEVELS[s.level], 'blurb'));
   s.align = (ai && ai.dimension)
     ? { name: ai.dimension, line: ai.whyDimension || '' }
     : E.alignOf(said);
@@ -641,7 +649,9 @@ function renderSubmit() {
   /* ---- similar ideas, chapter two ---- */
   const similar = s.similar.length ? `
     <div class="notice similar">
-      <b${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${LANG === 'ar' ? '\u064a\u0645\u0643\u0646 \u0623\u062d\u062f \u0633\u0628\u0642\u0643 \u0644\u0647\u0630\u0627.' : 'Somebody may have been here before.'}</b>
+      <!-- The heading used to live here. The portal now announces
+           this in its own message just above the card, so printing
+           it twice in a row read like a stutter. -->
       <p${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${LANG === 'ar'
           ? (s.similarHow === 'meaning'
               ? '\u0644\u0642\u064a\u062a\u0647\u0627 \u0628\u0645\u0642\u0627\u0631\u0646\u0629 <b>\u0627\u0644\u0645\u0639\u0646\u0649</b>\u060c \u0645\u0648 \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u2014 \u0641\u0645\u0634\u0643\u0644\u0629 \u0645\u0648\u0635\u0648\u0641\u0629 \u0628\u0637\u0631\u064a\u0642\u0629 \u062b\u0627\u0646\u064a\u0629 \u062a\u0644\u0627\u0642\u064a \u062a\u0648\u0623\u0645\u0647\u0627.'
@@ -709,6 +719,53 @@ function renderSubmit() {
     return;
   }
 
+  /* ---- the thread, used by every step from here on ----
+     The result used to replace the screen. It does not any more: the
+     conversation is the container and the verdict arrives inside it,
+     the way an answer arrives in a chat rather than by the page
+     turning into a different page. Everything he said stays visible
+     above it, so "where did it get Service from?" is answered by
+     scrolling up rather than by trusting it. */
+  function threadSoFar() {
+    /* His own message opens it. It was missing: the thread began at
+       the first QUESTION, so by the result screen the one thing that
+       was entirely his - the paragraph he actually wrote - was the
+       only part of the conversation not in it. A chat that drops
+       what you said is not a chat. */
+    const opener = s.problem ? `
+      <div class="bubble you"${rtl(s.problem)}>
+        <small>${esc(T('you'))}</small>
+        <p>${esc(s.problem)}</p>
+      </div>` : '';
+
+    /* Then what it heard, quoted back. */
+    const quotes = s.heard && s.heard.length
+      ? `<ul class="heard">${s.heard.map(h => `<li><i>${esc(LANG === 'ar' ? h.ar : h.en)}</i><b${rtl(h.quote)}>${esc(h.quote)}</b></li>`).join('')}</ul>`
+      : '';
+    const reflText = s.reflection || (s.heard && s.heard.length ? T('reflHas') : T('reflNone'));
+    const reflection = s.step === 'open' ? '' : `
+      <div class="bubble portal reflect"${rtl(reflText)}>
+        <small>${esc(T('portal'))}</small>
+        <p>${esc(reflText)}</p>
+        ${quotes}
+      </div>`;
+
+    return opener + reflection + s.chat.map(m => `
+      <div class="bubble ${m.who}"${rtl(m.text)}>
+        <small>${esc(m.who === 'you' ? T('you') : T('portal'))}</small>
+        <p>${esc(m.text)}</p>
+      </div>`).join('');
+  }
+
+  /* A portal message in the thread. `body` is trusted HTML the caller
+     has already escaped; `text` is plain and gets escaped here. */
+  function says(text, body) {
+    return `<div class="bubble portal"${text ? rtl(text) : (LANG === 'ar' ? ' dir="rtl" lang="ar"' : '')}>
+        <small>${esc(T('portal'))}</small>
+        ${text ? `<p>${esc(text)}</p>` : ''}${body || ''}
+      </div>`;
+  }
+
   /* ================= the conversation =================
      It was a form that asked two questions at a time, and walking it
      as the technician showed what that costs: he presses send and
@@ -739,30 +796,7 @@ function renderSubmit() {
     $('heading').textContent = T('probeHead');
 
     /* --- the thread so far: his words, its words, alternating --- */
-    const thread = s.chat.map(m => `
-      <div class="bubble ${m.who}"${rtl(m.text)}>
-        <small>${esc(m.who === 'you' ? T('you') : T('portal'))}</small>
-        <p>${esc(m.text)}</p>
-      </div>`).join('');
-
-    /* --- what it heard, quoted --- */
-    const heard = s.reflection
-      ? `<div class="bubble portal reflect"${rtl(s.reflection)}>
-           <small>${LANG === 'ar' ? '\u0627\u0644\u0628\u0648\u0627\u0628\u0629' : 'Portal'}</small>
-           <p>${esc(s.reflection)}</p>
-           ${s.heard.length ? `<ul class="heard">${s.heard.map(h => `<li><i>${esc(LANG === 'ar' ? h.ar : h.en)}</i><b${rtl(h.quote)}>${esc(h.quote)}</b></li>`).join('')}</ul>` : ''}
-         </div>`
-      : `<div class="bubble portal reflect"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>
-           <small>${LANG === 'ar' ? '\u0627\u0644\u0628\u0648\u0627\u0628\u0629' : 'Portal'}</small>
-           <p>${s.heard.length
-                ? (LANG === 'ar'
-                    ? '\u0642\u0631\u0623\u062a \u0643\u0644\u0627\u0645\u0643. \u0647\u0630\u064a \u0627\u0644\u0644\u064a \u0627\u0644\u062a\u0642\u0637\u062a\u0647\u0627 \u0645\u0646\u0647 \u2014 \u0644\u0648 \u0641\u064a\u0647 \u0634\u064a \u063a\u0644\u0637\u060c \u0635\u062d\u0651\u062d\u0647 \u0641\u064a \u0631\u062f\u0651\u0643 \u0627\u0644\u062c\u0627\u064a.'
-                    : 'I have read it. Here is what I picked out \u2014 correct me in your next answer if any of it is wrong.')
-                : (LANG === 'ar'
-                    ? '\u0642\u0631\u0623\u062a \u0643\u0644\u0627\u0645\u0643\u060c \u0644\u0643\u0646 \u0645\u0627 \u0627\u0644\u062a\u0642\u0637\u062a \u0645\u0646\u0647 \u0631\u0642\u0645 \u0648\u0644\u0627 \u0646\u0638\u0627\u0645 \u0648\u0644\u0627 \u062a\u0643\u0631\u0627\u0631. \u0647\u0630\u0627 \u0645\u0648 \u0631\u0641\u0636 \u2014 \u0628\u0633 \u064a\u0639\u0646\u064a \u0627\u0644\u0633\u0624\u0627\u0644 \u0627\u0644\u062c\u0627\u064a \u064a\u0647\u0645.'
-                    : 'I have read it, but I did not pick up a figure, a system or a rate. That is not a rejection \u2014 it means the next answer matters.')}</p>
-           ${s.heard.length ? `<ul class="heard">${s.heard.map(h => `<li><i>${esc(LANG === 'ar' ? h.ar : h.en)}</i><b${rtl(h.quote)}>${esc(h.quote)}</b></li>`).join('')}</ul>` : ''}
-         </div>`;
+    const thread = threadSoFar();
 
     /* --- the one question, and nothing else competing with it --- */
     const question = current ? `
@@ -786,7 +820,7 @@ function renderSubmit() {
        and "did somebody beat me to this?" is a cheap question to
        answer instead of a reason to close the tab at turn one. */
     $('form').innerHTML = meter(s.complete, capLeft)
-      + heard + thread + question + nudge
+      + thread + question + nudge
       + `<p class="softnote">${engineTag(s.engine)} ${esc(T('noRepeat'))}</p>`;
 
     /* Enter sends, because this is a conversation and a technician on
@@ -807,9 +841,18 @@ function renderSubmit() {
     const sc = s.score || {};
     const conf = Math.round((sc.confidence || 0) * 100);
 
+    /* The verdict arrives IN the conversation, as messages, because
+       that is what she asked for and it is the right call: a person
+       who has just been talked to does not want the page to turn
+       into a different page. The structured card still exists - a
+       decision is a report and you scan a report - but it is
+       embedded in a message the way a table is embedded in a chat
+       answer, rather than replacing the chat. */
     $('form').innerHTML = meter(s.complete, 0)
-      + similar
-      + `<div class="endorsements">
+      + threadSoFar()
+      + says(T('doneLine'))
+      + `<div class="bubble portal card"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>
+         <div class="endorsements">
            <div class="end"><small>${esc(T('department'))}</small><b>${esc(s.dept || T('notIdent'))}</b><p>${esc(s.why || T('noDeptWhy'))}</p>
              ${s.rival ? `<small class="rival">${esc(s.rival + T('rivalWas'))}</small>` : ''}</div>
            <div class="end"><small>${esc(T('techLevel'))}</small><b>${esc(E.LEVELS[s.level] ? ask(E.LEVELS[s.level], 'label') : s.level)}</b><p>${esc(s.whyLevel)}</p></div>
@@ -822,9 +865,12 @@ function renderSubmit() {
 
       /* Expert routing from evaluation history. Also absent from the
          platforms; also what §03 asks for. */
-      + (s.owner ? `<div class="notice owner"><b>${esc(T('goesTo') + s.owner.name)}</b><p>${esc(s.owner.line)}</p>
+      + (s.owner ? `<div class="notice owner"><b>${esc(T('goesTo') + s.owner.name)}</b><p>${esc(ask(s.owner, 'line'))}</p>
            <small>${esc(T('fromHistory') + (s.dept || '') + T('fromHistory2'))}</small></div>`
          : `<div class="notice"><b>${esc((s.dept || T('department')) + T('noRecord'))}</b><p>${esc(T('noRecordWhy'))}</p></div>`)
+      + `</div>`
+      + says(T('scoreLine'))
+      + `<div class="bubble portal card"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>`
 
       /* The score, with confidence computed rather than guessed. */
       + `<div class="notice score">
@@ -832,12 +878,15 @@ function renderSubmit() {
            <div class="scorerow">
              <div><small>${esc(T('sizeOf'))}</small><b dir="ltr">${sc.size ?? '—'}</b><i>${esc(T('sizeFormula'))}</i></div>
              <div><small>${esc(T('worthFirst'))}</small><b dir="ltr">${sc.value ?? '—'}</b><i>${esc(T('worthFormula') + s.level)}</i></div>
-             <div class="conf ${conf >= 70 ? 'ok' : conf >= 45 ? 'warn' : 'late'}"><small>${esc(T('evidence'))}</small><b dir="ltr">${conf}%</b><i>${esc(sc.grade || '')}</i></div>
+             <div class="conf ${conf >= 70 ? 'ok' : conf >= 45 ? 'warn' : 'late'}"><small>${esc(T('evidence'))}</small><b dir="ltr">${conf}%</b><i>${esc(ask(sc, 'grade') || '')}</i></div>
            </div>
            <p>${esc(T('confNote'))}</p>
-           <ul class="ev">${(sc.evidence || []).map(x => `<li class="${x.got ? 'got' : 'not'}">${esc(x.got ? x.have : x.missing)}</li>`).join('')}</ul>
+           <ul class="ev">${(sc.evidence || []).map(x => `<li class="${x.got ? 'got' : 'not'}">${esc(x.got ? ask(x, 'have') : ask(x, 'missing'))}</li>`).join('')}</ul>
          </div>`
 
+      + `</div>`
+      + (similar ? says(T('dupLine')) + `<div class="bubble portal card"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>` + similar + `</div>` : '')
+      + says(T('checkLine'))
       + `<label class="field"><span>${esc(T('wrongDept'))}</span>
            <select data-dept><option value="">${esc(T('notIdentOpt'))}</option>${E.DEPT_NAMES.map(n => `<option value="${esc(n)}" ${n === s.dept ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
       + `<label class="field"><span>${esc(T('wrongLevel'))}</span>
@@ -859,7 +908,12 @@ function renderSubmit() {
   /* ================= sent ================= */
   $('role').textContent = T('sentRole');
   $('heading').textContent = s.id + T('isWith') + s.dept;
-  $('form').innerHTML = `
+  /* The thread survives the send. He can scroll back through the
+     whole exchange after the fact, which is the difference between
+     a conversation and a wizard that forgets you. */
+  $('form').innerHTML = threadSoFar()
+    + says(T('sentLine') + s.dept + T('sentLine2'))
+    + `
     <div class="notice success">
       <b>${esc(T('answerBy'))}<span dir="ltr">${esc(s.due)}</span></b>
       <p>${esc(T('thatIs'))}<span dir="ltr">${E.SLA_DAYS[s.level]}</span>${esc(T('daysPromise') + s.level + T('overdueNote'))}</p>

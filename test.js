@@ -333,6 +333,65 @@ check('same in Arabic',
 check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
 
 /* ------------------------------------------------------------ */
+
+
+/* ============================================================
+   SECTION 12 — NOTHING LEAKS, AND NOTHING WAS QUIETLY DROPPED
+   ============================================================
+   Two separate anxieties, both worth a test rather than a promise.
+
+   The first: moving the challenge text off the submitter's screen
+   must not mean deleting the criteria. All four still have to fire,
+   and all four still have to carry their verdict and reasoning for
+   the reviewer's record.
+
+   The second: the submitter must never be shown the governance
+   reasoning. The only part of a challenge he sees is the ask.
+   ============================================================ */
+(function () {
+  console.log('\n--- THE CRITERIA ARE STILL THERE ---');
+  check('four challenges survive', E.CHALLENGES.length, 4);
+
+  const fires = [
+    ['solution',   'We need a dashboard for the service team'],
+    ['unmeasured', 'The approval process is always slow and painful'],
+    ['blame',      'They never update the file and nobody checks it'],
+    ['thin',       'Parts list wrong']
+  ];
+  for (const [want, text] of fires) {
+    const got = E.challengeFor(text, []);
+    check(want + ' still fires', got && got.id, want);
+  }
+
+  for (const c of E.CHALLENGES) {
+    check(c.id + ' keeps its verdict for the record', !!c.line && !!c.why, true);
+    check(c.id + ' keeps its Arabic', !!c.lineAr && !!c.whyAr && !!c.askAr, true);
+  }
+
+  console.log('\n--- AND NONE OF IT REACHES THE SUBMITTER ---');
+  /* The governance citation is the thing that must never be shown.
+     Testing for the clause rather than for one sentence means a
+     future challenge that cites §04 is caught too. */
+  const ch = E.challengeFor('The approval process is always slow and painful', []);
+  check('the ask carries no section citation', /section\s*\d/i.test(ch.ask), false);
+  check('the ask carries no verdict', /judgement|measurement/i.test(ch.ask), false);
+  check('the ask is a request', /number|رقم/i.test(ch.ask + ch.askAr), true);
+
+  console.log('\n--- THE RESULT SPEAKS ARABIC TOO ---');
+  const r = E.routeOf('technician drives to a customer site to fix installed equipment');
+  check('routing reason has Arabic', /[\u0621-\u064A]/.test(r.whyAr || ''), true);
+  check('routing keeps the English department name', /Service/.test(r.whyAr || ''), true);
+  check('every department describes itself in Arabic',
+        E.DEPARTMENTS.every(d => /[\u0621-\u064A]/.test(d.ownsAr || '')), true);
+  check('every level has Arabic',
+        Object.values(E.LEVELS).every(l => l.labelAr && l.blurbAr), true);
+  check('every dimension has Arabic',
+        E.DIMENSIONS.every(d => d.nameAr && d.lineAr), true);
+  const sc = E.scoreOf({ problem: 'I lose a day every week, 40 technicians, the list is in SAP',
+                         answers: {}, submitter: 'x' });
+  check('every evidence item has Arabic',
+        sc.evidence.every(x => x.haveAr && x.missingAr), true);
+})();
+
 console.log('\n' + (fail ? '\u2716 ' + fail + ' FAILED, ' + pass + ' passed\n' : '\u2714 all ' + pass + ' passed\n'));
 if (fail) { console.log(bad.join('\n\n') + '\n'); process.exit(1); }
-

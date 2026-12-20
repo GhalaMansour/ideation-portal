@@ -200,6 +200,24 @@
     qLabel:       { en: 'Question ',                   ar: 'سؤال ' },
     qOf:          { en: ' of at most ',                ar: ' من ' },
 
+    /* ---------- the result, spoken ---------- */
+    doneLine:     { en: 'Right — that is enough to route it. Here is where it goes and why.',
+                    ar: 'تمام — هذا يكفي عشان أوجّهها. هذي وين تروح وليش.' },
+    checkLine:    { en: 'Anything here wrong? Change it below — you have the last word, not me.',
+                    ar: 'فيه شي غلط هنا؟ غيّره تحت — الكلمة الأخيرة لك، مو لي.' },
+    scoreLine:    { en: 'And this is what the reviewer sees when it lands.',
+                    ar: 'وهذا الي بيشوفه المراجع لما توصله.' },
+    dupLine:      { en: 'One more thing — somebody may have been here before you.',
+                    ar: 'وشي أخير — يمكن أحد سبقك لهذا.' },
+
+    sentLine:     { en: 'Sent. It is with ',           ar: 'انرسلت. هي الحين عند ' },
+    sentLine2:    { en: ' now, and the clock has started.', ar: '، والعدّاد بدأ.' },
+
+    reflHas:      { en: 'I have read it. Here is what I picked out — correct me in your next answer if any of it is wrong.',
+                    ar: 'قرأت كلامك. هذي اللي التقطتها منه — لو فيه شي غلط، صحّحه في ردّك الجاي.' },
+    reflNone:     { en: 'I have read it, but I did not pick up a figure, a system or a rate. That is not a rejection — it means the next answer matters.',
+                    ar: 'قرأت كلامك، لكن ما التقطت منه رقم ولا نظام ولا تكرار. هذا مو رفض — بس يعني السؤال الجاي يهم.' },
+
     /* ---------- the reviewer's record ---------- */
     inTheirWords: { en: 'In their own words',         ar: 'بكلماتهم هم' },
     weakAt:       { en: 'What was weak at intake',    ar: 'وش كان ضعيفاً عند الاستلام' },

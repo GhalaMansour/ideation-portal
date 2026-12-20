@@ -1458,3 +1458,32 @@ header { display: flex; align-items: center; gap: 1rem; }
 
 /* Numbers, ids and level codes stay left-to-right inside Arabic. */
 [dir="rtl"] [dir="ltr"] { direction: ltr; text-align: right; unicode-bidi: isolate; }
+
+/* ---- the result, inside the thread ----
+   The verdict used to replace the screen. Now it arrives as messages
+   in the same conversation, so a card is a portal bubble that happens
+   to hold structure instead of a sentence — the way a table arrives
+   inside a chat answer rather than by the page turning into a
+   different page. Wider than a text bubble, because a three-column
+   score row in a 70%-width bubble is unreadable on a phone. */
+.bubble.portal.card {
+  max-width: 100%;
+  background: var(--paper, #fff);
+  border: 1px solid var(--rule, #e3e6ea);
+  padding: .9rem;
+}
+.bubble.portal.card > small { display: block; margin-bottom: .6rem; }
+.bubble.portal.card .notice:last-child,
+.bubble.portal.card .endorsements:last-child { margin-bottom: 0; }
+.bubble.portal.card .endorsements { margin-top: 0; }
+
+/* The thread keeps growing after the result, so the last bubble must
+   not collide with the button row. */
+.bubble + .field, .bubble + label.field { margin-top: .9rem; }
+
+/* text-transform: uppercase has no meaning in Arabic script, but it
+   still reaches the Latin words INSIDE an Arabic sentence - so a line
+   reading "أفكار Service" came out as "أفكار SERVICE", shouting a
+   department name in the middle of a quiet sentence. */
+[dir="rtl"] small, [dir="rtl"] .eyebrow, [dir="rtl"] .end small,
+[dir="rtl"] .notice small, [dir="rtl"] .bubble small { text-transform: none; }

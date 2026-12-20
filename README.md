@@ -129,7 +129,28 @@ times a week, people, riyals."* The verdict and the reasoning go onto
 the record, where the **reviewer** reads them — that is the person who
 has to judge whether this is reviewable at all.
 
-## Conversation for the intake, boxes for the result
+## One thread, start to finish
+
+The verdict used to replace the screen. It does not any more: the
+conversation is the container and the result arrives **inside it**, as
+messages, the way an answer arrives in a chat rather than by the page
+turning into a different page.
+
+The structured card still exists — a decision is a report and you scan
+a report — but it is embedded in a message, the way a table is embedded
+in a chat answer. Everything said is still above it, so *"where did it
+get Service from?"* is answered by scrolling, not by trusting it.
+
+His own message opens the thread. It was missing: the thread began at
+the first *question*, so by the result the one part of the conversation
+that was entirely his — the paragraph he actually wrote — was the only
+part not in it. A chat that drops what you said is not a chat.
+
+The thread survives the send, too. He can scroll back through the whole
+exchange afterwards, which is the difference between a conversation and
+a wizard that forgets you.
+
+## Conversation for the intake, a report inside it
 
 The submission screen was a chat thread with three panels stacked
 around it — a meter, a criticism, duplicate cards and a dropdown —

@@ -223,6 +223,73 @@ check('L3 gets the longest', E.daysBetween('2026-12-01', E.dueDate('2026-12-01',
 check('a rejection cannot be silent', E.NEEDS_NOTE.includes('Not proceeding'), true);
 check('so cannot a merge', E.NEEDS_NOTE.includes('Merged'), true);
 
+/* ------------------------------------------------------------
+   Arabic.
+   ------------------------------------------------------------
+   These exist because the portal shipped unable to read the
+   language of the country it is for. A complete Arabic
+   description that scored 100% in English scored 0%, routed
+   nowhere, found no duplicate, and was then asked to describe
+   the problem it had just described — directly under a line
+   promising nothing already said would be asked again.
+
+   Every case is written the way somebody would type it on a
+   phone, not the way the vocabulary file spells things. That is
+   the only version of this test worth having.
+   ------------------------------------------------------------ */
+console.log('\nARABIC');
+
+const arService = '\u0642\u0628\u0644 \u0645\u0627 \u0623\u0631\u0648\u062d \u0644\u0644\u0645\u0648\u0642\u0639 \u0644\u0627\u0632\u0645 \u0623\u062a\u0635\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0643\u062a\u0628 \u0639\u0634\u0627\u0646 \u0623\u0639\u0631\u0641 \u0623\u064a \u0642\u0637\u0639 \u063a\u064a\u0627\u0631 \u0645\u0639\u062a\u0645\u062f\u0629 \u0644\u0644\u0639\u0645\u064a\u0644\u060c \u0648\u0645\u0631\u0629 \u0641\u064a \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0627\u0644\u062c\u0648\u0627\u0628 \u064a\u0637\u0644\u0639 \u063a\u0644\u0637 \u0641\u0623\u0631\u062c\u0639 \u0628\u062f\u0648\u0646 \u0645\u0627 \u0623\u0635\u0644\u062d \u0634\u064a. \u0623\u0636\u064a\u0639 \u064a\u0648\u0645 \u0641\u064a \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0648\u0627\u0644\u0639\u0645\u064a\u0644 \u064a\u0646\u062a\u0638\u0631 \u0632\u064a\u0627\u0631\u0629 \u062b\u0627\u0646\u064a\u0629. \u0625\u062d\u0646\u0627 \u0623\u0631\u0628\u0639\u064a\u0646 \u0641\u0646\u064a \u0648\u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0641\u064a \u0633\u0627\u0628.';
+const arSlots = E.readSlots(arService);
+const arScore = E.scoreOf({ problem: arService, submitter: 'Majed', level: 'L2', answers: {} });
+
+check('a full Arabic description routes to its department', (E.routeOf(arService).dept || {}).name, 'Service');
+check('it is read as a problem at all', arSlots.problem, true);
+check('Arabic spelled numbers count as a figure', arScore.confidence >= 0.7, true);
+check('a system named in Arabic counts as data in a system', arSlots.data, true);
+check('the cost is read', arSlots.cost, true);
+check('the rate is read', arSlots.frequency, true);
+check('the scale is read', arSlots.scale, true);
+check('it earns a strategic dimension', !!E.alignOf(arService).name, true);
+check('describing a problem is not challenged as a solution',
+      (E.challengeFor(arService, []) || {}).id !== 'solution', true);
+
+check('a solution asked for in Arabic is challenged as one',
+      (E.challengeFor('\u0646\u062d\u062a\u0627\u062c \u062f\u0627\u0634\u0628\u0648\u0631\u062f \u0644\u0644\u062c\u0648\u062f\u0629', []) || {}).id, 'solution');
+check('a judgement with no number is challenged for a number',
+      (E.challengeFor('\u0627\u0644\u0646\u0638\u0627\u0645 \u0628\u0637\u064a\u0621 \u0645\u0631\u0629 \u0648\u0645\u062a\u0639\u0628 \u0648\u064a\u0627\u062e\u0630 \u0648\u0642\u062a \u0637\u0648\u064a\u0644', []) || {}).id, 'unmeasured');
+
+/* Each department as somebody would say it, not as the vocabulary
+   spells it. Routing is the one decision an employee cannot correct
+   before it is made for them. */
+[['Service',      '\u0627\u0644\u0641\u0646\u064a \u064a\u0631\u062c\u0639 \u0645\u0646 \u0627\u0644\u0645\u0648\u0642\u0639 \u0628\u062f\u0648\u0646 \u0645\u0627 \u064a\u0635\u0644\u062d \u0644\u0623\u0646 \u0642\u0637\u0639\u0629 \u0627\u0644\u063a\u064a\u0627\u0631 \u0645\u0648 \u0645\u0639\u062a\u0645\u062f\u0629'],
+ ['Manufacturing','\u062e\u0637 \u0627\u0644\u0625\u0646\u062a\u0627\u062c \u064a\u062a\u0648\u0642\u0641 \u0643\u0644 \u0648\u0631\u062f\u064a\u0629 \u0644\u0623\u0646 \u0627\u0644\u0645\u0627\u0643\u064a\u0646\u0629 \u062a\u062d\u062a\u0627\u062c \u0645\u0639\u0627\u064a\u0631\u0629'],
+ ['Quality',      '\u0639\u0646\u062f\u0646\u0627 \u0639\u062f\u0645 \u0645\u0637\u0627\u0628\u0642\u0629 \u0641\u064a \u0627\u0644\u0641\u062d\u0635 \u0627\u0644\u0646\u0647\u0627\u0626\u064a \u0648\u0646\u0639\u064a\u062f \u0627\u0644\u0639\u0645\u0644 \u0643\u0644 \u0623\u0633\u0628\u0648\u0639'],
+ ['Finance',      '\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631 \u062a\u0631\u062c\u0639 \u0645\u0646 \u0627\u0644\u0639\u0645\u064a\u0644 \u0644\u0623\u0646 \u0631\u0642\u0645 \u0623\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 \u063a\u0644\u0637 \u0641\u0646\u0639\u064a\u062f \u0625\u062f\u062e\u0627\u0644\u0647\u0627'],
+ ['Sales',        '\u062e\u0633\u0631\u0646\u0627 \u062b\u0644\u0627\u062b \u0645\u0646\u0627\u0642\u0635\u0627\u062a \u0644\u0623\u0646 \u0639\u0631\u0636 \u0627\u0644\u0633\u0639\u0631 \u062a\u0623\u062e\u0631 \u0623\u0633\u0628\u0648\u0639'],
+ ['Security',     '\u0633\u062c\u0644\u0646\u0627 \u062d\u0627\u062f\u062b\u064a\u0646 \u0633\u0644\u0627\u0645\u0629 \u0628\u0633\u0628\u0628 \u0627\u0644\u0639\u0645\u0644 \u0628\u062f\u0648\u0646 \u062a\u0635\u0631\u064a\u062d'],
+ ['Training',     '\u0627\u0644\u0641\u0646\u064a\u064a\u0646 \u0627\u0644\u062c\u062f\u062f \u0645\u0627 \u0639\u0646\u062f\u0647\u0645 \u0634\u0647\u0627\u062f\u0629 \u0627\u0644\u062a\u0623\u0647\u064a\u0644 \u0648\u0627\u0644\u062f\u0648\u0631\u0629 \u0643\u0644 \u0633\u062a\u0629 \u0623\u0634\u0647\u0631'],
+ ['Marketing',    '\u0627\u0644\u062d\u0645\u0644\u0629 \u0627\u0644\u062a\u0633\u0648\u064a\u0642\u064a\u0629 \u0648\u0627\u0644\u0645\u062d\u062a\u0648\u0649 \u0639\u0644\u0649 \u0627\u0644\u0633\u0648\u0634\u0627\u0644 \u0645\u0627 \u064a\u062a\u062d\u062f\u062b'],
+ ['Legal',        '\u0628\u0646\u062f \u0641\u064a \u0627\u0644\u0639\u0642\u062f \u064a\u0633\u0628\u0628 \u0646\u0632\u0627\u0639 \u0645\u0639 \u0627\u0644\u0645\u0648\u0631\u062f \u0648\u0645\u0637\u0627\u0644\u0628\u0629 \u0642\u0627\u0646\u0648\u0646\u064a\u0629']
+].forEach(([want, text]) => check('Arabic routes to ' + want, (E.routeOf(text).dept || {}).name, want));
+
+/* An Arabic submission and an English one about the same problem share
+   no words at all. Folding both into one token space is what lets them
+   meet in the register with no model and no network. */
+const twin = [{ id: 'IDEA-0001', problem: 'Technicians phone the office before they travel to ask which spare parts are approved for a site. When the answer is wrong the technician drives back without fixing anything.', answers: {} }];
+check('an Arabic idea finds its English twin', E.similarTo(arService, twin, 0)[0].score > E.SIMILAR_AT, true);
+
+check('every slot has an Arabic question', E.SLOTS.every(x => x.probeAr && x.probeAr.length > 8), true);
+check('every challenge has Arabic text', E.CHALLENGES.every(c => c.lineAr && c.whyAr && c.askAr), true);
+
+/* Found during the Arabic pass but an English defect: Security's rule
+   had no safety vocabulary, so a safety incident routed to IT on the
+   word "access". */
+check('safety and permits route to Security in English too',
+      (E.routeOf('Work permits take two days, and we had two safety incidents from people entering a site without one.').dept || {}).name,
+      'Security');
+
 /* ------------------------------------------------------------ */
 console.log('\n' + (fail ? '\u2716 ' + fail + ' FAILED, ' + pass + ' passed\n' : '\u2714 all ' + pass + ' passed\n'));
 if (fail) { console.log(bad.join('\n\n') + '\n'); process.exit(1); }
+

@@ -42,29 +42,29 @@
    ============================================================ */
 
 const SLOTS = [
-  { key: 'problem', weight: 26, decides: 'Everything. This is what is read.',
-    probe: 'What happens today, and what goes wrong because of it?' },
+  { key: 'problem', weight: 26, decides: 'Everything. This is what is read.', decidesAr: 'كل شي. هذا هو الي يُقرأ.',
+    probe: 'What happens today, and what goes wrong because of it?', probeAr: 'وش يصير اليوم، ووش الغلط اللي يطلع بسببه؟' },
 
-  { key: 'cost', weight: 15, decides: 'The baseline — and so whether value can ever be proven.',
-    probe: 'What does it cost you when it goes wrong — time, a repeat visit, a late payment, a job you did not win?' },
+  { key: 'cost', weight: 15, decides: 'The baseline — and so whether value can ever be proven.', decidesAr: 'خط الأساس — وبالتالي هل يمكن إثبات القيمة أصلاً.',
+    probe: 'What does it cost you when it goes wrong — time, a repeat visit, a late payment, a job you did not win?', probeAr: 'وش يكلفك لما يصير غلط — وقت؟ زيارة ثانية؟ دفعة متأخرة؟ شغل ما كسبناه؟' },
 
-  { key: 'frequency', weight: 13, decides: 'Size. An idea with no frequency cannot be ranked against another.',
-    probe: 'How often does this happen — every day, every week, at month end?' },
+  { key: 'frequency', weight: 13, decides: 'Size. An idea with no frequency cannot be ranked against another.', decidesAr: 'الحجم. فكرة بلا تكرار ما تنقارن بغيرها.',
+    probe: 'How often does this happen — every day, every week, at month end?', probeAr: 'كم مرة يصير هذا — كل يوم؟ كل أسبوع؟ نهاية الشهر؟' },
 
-  { key: 'where', weight: 11, decides: 'Which department owns it.',
-    probe: 'Where in your work does this happen — at which step?' },
+  { key: 'where', weight: 11, decides: 'Which department owns it.', decidesAr: 'أي قسم يملكها.',
+    probe: 'Where in your work does this happen — at which step?', probeAr: 'وين بالضبط يصير هذا في شغلك — في أي خطوة؟' },
 
-  { key: 'scale', weight: 11, decides: 'Reach, and who would have to adopt the change.',
-    probe: 'Who is affected, and roughly how many people?' },
+  { key: 'scale', weight: 11, decides: 'Reach, and who would have to adopt the change.', decidesAr: 'الوصول، ومين لازم يتبنى التغيير.',
+    probe: 'Who is affected, and roughly how many people?', probeAr: 'مين يتأثر، وكم شخص تقريباً؟' },
 
-  { key: 'others', weight: 9, decides: 'The technical level.',
-    probe: 'Does any other team touch this, or is it only yours?' },
+  { key: 'others', weight: 9, decides: 'The technical level.', decidesAr: 'المستوى التقني.',
+    probe: 'Does any other team touch this, or is it only yours?', probeAr: 'فيه فريق ثاني له علاقة بهذا؟ ولا فقط فريقك؟' },
 
-  { key: 'data', weight: 8, decides: 'Whether the information is reachable and authorized.',
-    probe: 'Where is the information kept today — a system, a shared file, or in someone\u2019s head?' },
+  { key: 'data', weight: 8, decides: 'Whether the information is reachable and authorized.', decidesAr: 'هل المعلومة متاحة ومصرّح بها.',
+    probe: 'Where is the information kept today — a system, a shared file, or in someone\u2019s head?', probeAr: 'وين محفوظة المعلومة اليوم — في نظام؟ في ملف مشترك؟ ولا في رأس شخص؟' },
 
-  { key: 'workaround', weight: 7, decides: 'Whether something simpler already exists.',
-    probe: 'What do you or your team do about it today instead?' }
+  { key: 'workaround', weight: 7, decides: 'Whether something simpler already exists.', decidesAr: 'هل فيه شي أبسط موجود أصلاً.',
+    probe: 'What do you or your team do about it today instead?', probeAr: 'وش تسوون أنت وفريقك بداله اليوم؟' }
 ];
 
 const SLOT_TOTAL = SLOTS.reduce((n, s) => n + s.weight, 0);   // 100
@@ -99,6 +99,292 @@ const PROBES_PER_TURN = 2;
    normally.
    ============================================================ */
 
+
+/* ============================================================
+   0. ARABIC — the layer that had to exist
+   ============================================================
+   This portal is for Johnson Controls ARABIA. The people whose
+   problems it most needs — technicians, storekeepers, site
+   supervisors — write Arabic first.
+
+   Before this layer, every rule below was `\b(english|words)\b`
+   against lowercased text, and the tokenizer was /[a-z]/. A
+   complete Arabic description of a problem that scored 100% in
+   English scored:
+
+       completeness   0%        department   not identified
+       evidence      10%        dimension    none
+       size         0.1         duplicates   none found
+
+   and the portal then asked the submitter to describe the problem
+   he had just spent four lines describing, directly under a line
+   promising that nothing already said would be asked again.
+
+   THE APPROACH
+
+   Not a second set of Arabic rules — two rule sets drift, and
+   whichever is less used rots. Instead the Arabic is folded into
+   the SAME token space the English rules already use: each Arabic
+   word is normalised, stripped of its clitics, looked up, and its
+   English equivalent appended as a shadow. Every rule, score,
+   challenge and similarity measure below then works unchanged, in
+   both languages, from one vocabulary kept in one place.
+
+   It also buys cross-language duplicate detection for free: an
+   Arabic submission and an English one about the same problem now
+   share tokens and meet in the register.
+
+   LIMITS, said plainly: this is a vocabulary, not a parser. It has
+   no grammar and no morphological analyser, so an unusual word or
+   a heavy dialect spelling simply does not fold and the submission
+   degrades to what English it contains. Arabizi (3arabi in Latin
+   letters) is handled only for its commonest forms. Both are the
+   argument for connecting the model, which reads the sentence.
+   ============================================================ */
+
+/* Script normalisation: strip tashkeel and tatweel, unify the alef,
+   yeh and teh marbuta, and map Arabic-Indic digits to ASCII so that
+   \d and every numeric rule below sees them. */
+function normAr(s) {
+  return String(s || '')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0624/g, '\u0648')
+    .replace(/\u0626/g, '\u064A')
+    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0));
+}
+
+/* The vocabulary. Keys are NORMALISED Arabic stems without the
+   definite article; the lookup strips clitics before matching.
+   Values are the English words the rules below already know, so a
+   value must stay spelled the way those rules spell it. */
+const AR = {
+  /* --- the work, and what goes wrong --------------------------- */
+  'مشكله':'problem','مشاكل':'problem','خلل':'problem','عطل':'breakdown','اعطال':'breakdown',
+  'يتعطل':'breakdown','خربان':'breakdown','تالف':'defect','عيب':'defect','عيوب':'defect',
+  'خطا':'error wrong','غلط':'wrong error','اخطاء':'error wrong','صح':'correct',
+  'ناقص':'missing','مفقود':'missing','ضايع':'lost','ضاع':'lost','نخسر':'lose','خسرنا':'lost',
+  'اضيع':'lose waste','يضيع':'waste lose','هدر':'waste','ضياع':'waste',
+  'تاخير':'delay late','متاخر':'late delayed','يتاخر':'delay','انتظار':'wait waiting',
+  'ننتظر':'wait','استنى':'wait','وقف':'stopped','توقف':'stopped downtime',
+  'اعاده':'repeat again rework','نعيد':'repeat redo again','مكرر':'duplicate repeat',
+  'تكرار':'repeat frequency','مرتين':'twice','مرتان':'twice','ثاني':'second again',
+  'يدوي':'manual','يدويا':'manually','باليد':'by hand','ندخل':'enter re-enter',
+  'ادخال':'enter data entry','نكتب':'type enter','نسخ':'copy','لصق':'paste',
+
+  /* --- cost, money, time --------------------------------------- */
+  'تكلفه':'cost','تكاليف':'cost','يكلف':'cost','كلفنا':'cost','خساره':'loss lost',
+  'ريال':'sar riyal','ريالات':'sar riyal','الف':'thousand','مليون':'million',
+  'غرامه':'penalty fine','غرامات':'penalty fine','مخالفه':'penalty breach',
+  'ساعه':'hour','ساعات':'hours','ساعتين':'two hours','دقيقه':'minute','دقائق':'minutes',
+  'يوم':'day','ايام':'days','يومين':'two days','اسبوع':'week','اسابيع':'weeks',
+  'شهر':'month','شهور':'months','اشهر':'months','سنه':'year','سنوات':'years',
+  'اوفرتايم':'overtime','اضافي':'overtime extra','وقت':'time',
+
+  /* --- rate ----------------------------------------------------- */
+  'يوميا':'daily every day','كل يوم':'daily every day','اسبوعيا':'weekly every week',
+  'شهريا':'monthly every month','سنويا':'annually','دايما':'always constantly',
+  'دائما':'always constantly','باستمرار':'constantly','كل مره':'every time',
+  'احيانا':'sometimes','نادرا':'rarely','غالبا':'often most','كل':'every each',
+  'مره':'time a','مرات':'times','نهايه الشهر':'month-end','نهايه':'end',
+
+  /* --- scale and people ----------------------------------------- */
+  'فني':'technician','فنيين':'technicians','فنيه':'technician','مهندس':'engineer',
+  'مهندسين':'engineers','موظف':'employee staff','موظفين':'employees staff',
+  'عامل':'operator','عمال':'operators','مشرف':'supervisor','مدير':'manager',
+  'فريق':'team','فرق':'teams','قسم':'department','اقسام':'departments',
+  'ناس':'people','شخص':'person','اشخاص':'people','الجميع':'everyone','كلنا':'we all',
+  'كل الفرق':'all teams','المنطقه':'region','منطقه':'region','شركه':'company',
+
+  /* --- Arabic numerals in words --------------------------------- */
+  'واحد':'one','اثنين':'two','اثنان':'two','ثلاثه':'three','ثلاث':'three',
+  'اربعه':'four','اربع':'four','خمسه':'five','خمس':'five','سته':'six','ست':'six',
+  'سبعه':'seven','سبع':'seven','ثمانيه':'eight','ثمان':'eight','تسعه':'nine','تسع':'nine',
+  'عشره':'ten','عشر':'ten','عشرين':'twenty','عشرون':'twenty','ثلاثين':'thirty','ثلاثون':'thirty',
+  'اربعين':'forty','اربعون':'forty','خمسين':'fifty','خمسون':'fifty','ستين':'sixty',
+  'سبعين':'seventy','ثمانين':'eighty','تسعين':'ninety','مايه':'hundred','مئه':'hundred',
+  'نص':'half','نصف':'half','ربع':'quarter','بعض':'several few','كثير':'many a lot',
+  'قليل':'few','معظم':'most','اغلب':'most','تقريبا':'about roughly',
+
+  /* --- Service --------------------------------------------------- */
+  'خدمه':'service','صيانه':'maintenance','موقع':'site','مواقع':'sites','المواقع':'sites',
+  'زياره':'visit','زيارات':'visits','زياره ثانيه':'second visit','نروح':'travel go',
+  'اروح':'travel go','نسوق':'drive','اسوق':'drive','طلعه':'trip','طلعات':'trips',
+  'رحله':'trip','مشوار':'trip','قطع':'parts spare','قطعه':'part','قطع غيار':'spare parts',
+  'غيار':'spare','مستودع':'warehouse depot store','مخزن':'warehouse store',
+  'عده':'toolkit','سياره':'van vehicle','تصليح':'repair','اصلاح':'repair',
+  'تركيب':'installed installation','مكيف':'hvac chiller','تكييف':'hvac','تبريد':'chiller cooling',
+  'ضمان':'warranty','بلاغ':'call-out','بلاغات':'call-out','طوارئ':'emergency',
+
+  /* --- Manufacturing ---------------------------------------------- */
+  'انتاج':'production','مصنع':'factory plant','تصنيع':'manufacturing','خط':'line',
+  'خط الانتاج':'production line','ورديه':'shift','ورديات':'shifts','ماكينه':'machine',
+  'مكاين':'machines','تجميع':'assembly','مخرجات':'output',
+
+  /* --- Quality ----------------------------------------------------- */
+  'جوده':'quality','فحص':'inspection inspect','تفتيش':'inspection','معاينه':'inspect',
+  'مطابقه':'conformance','عدم مطابقه':'non-conformance','مواصفه':'standard',
+  'معيار':'standard','ايزو':'iso','تدقيق':'audit','مراجعه':'audit review',
+  'معايره':'calibration','اعاده عمل':'rework','خرده':'scrap',
+
+  /* --- Finance ------------------------------------------------------ */
+  'فاتوره':'invoice','فواتير':'invoices','محاسبه':'accounting','مالي':'finance',
+  'ماليه':'finance','دفع':'payment pay','دفعه':'payment','مدفوعات':'payments',
+  'تحصيل':'collection','مستحقات':'receivables','ميزانيه':'budget','تكلفه فعليه':'actual cost',
+  'سند':'voucher','امر شراء':'purchase order','طلب شراء':'purchase requisition',
+  'مورد':'supplier vendor','موردين':'suppliers','اعتماد':'approval approved',
+  'معتمد':'approved','معتمده':'approved','موافقه':'approval','يعتمد':'approve',
+
+  /* --- Strategy / Council -------------------------------------------- */
+  'استراتيجيه':'strategy','استراتيجي':'strategic','هدف':'target goal','اهداف':'targets',
+  'خطه':'plan','نمو':'growth','توسع':'expansion','مجلس':'council','ادراه عليا':'top management',
+
+  /* --- IT -------------------------------------------------------------- */
+  'نظام':'system','انظمه':'systems','برنامج':'application software','تطبيق':'application app',
+  'ساب':'sap','اوراكل':'oracle','اكسل':'excel spreadsheet','شيربوينت':'sharepoint',
+  'شير بوينت':'sharepoint','قاعده بيانات':'database','سيرفر':'server','شبكه':'network',
+  'ايميل':'email mailbox','بريد':'email mailbox','صلاحيه':'access permission login',
+  'صلاحيات':'access permissions','دخول':'access entry','كلمه مرور':'password',
+  'بيانات':'data','ملف':'file','ملفات':'files','شيت':'sheet spreadsheet',
+  'داشبورد':'dashboard','لوحه':'dashboard','تقرير':'report','تقارير':'reports',
+  'اتمته':'automation automate','اوتوميشن':'automation','ذكاء اصطناعي':'ai',
+
+  /* --- Sales / commercial ------------------------------------------------ */
+  'مبيعات':'sales','بيع':'sell sales','عميل':'customer client','عملاء':'customers',
+  'زبون':'customer','عرض سعر':'quote quotation','عرض':'quote proposal','تسعير':'pricing quote',
+  'مناقصه':'tender','مناقصات':'tenders','عطاء':'bid tender','استفسار':'enquiry',
+  'استفسارات':'enquiries','طلب عرض':'rfq','فرصه':'opportunity','فرص':'opportunities',
+  'صفقه':'deal order','عقد':'contract','عقود':'contracts','ايراد':'revenue',
+
+  /* --- HR ------------------------------------------------------------------ */
+  'موارد بشريه':'hr human resources','توظيف':'recruitment hiring','تعيين':'hiring',
+  'اجازه':'leave vacation','رواتب':'payroll salary','راتب':'salary','دوام':'attendance shift',
+  'حضور':'attendance','استقاله':'resignation','ترقيه':'promotion','تقييم':'appraisal evaluation',
+
+  /* --- Security ------------------------------------------------------------- */
+  'امن':'security','امني':'security','سلامه':'safety','حادث':'incident accident',
+  'حوادث':'incidents','اصابه':'injury','خطر':'risk hazard','مخاطر':'risk',
+  'تصريح':'permit','بطاقه':'badge','كاميرا':'camera cctv','اختراق':'breach',
+
+  /* --- Training -------------------------------------------------------------- */
+  'تدريب':'training','دوره':'course training','تاهيل':'qualification training',
+  'شهاده':'certificate certification','مهاره':'skill','تعلم':'learning',
+  'موظف جديد':'new joiner','توعيه':'awareness',
+
+  /* --- Continuous improvement -------------------------------------------------- */
+  'تحسين':'improvement improve','تطوير':'development improve','كفاءه':'efficiency',
+  'اجراء':'process procedure','اجراءات':'process procedures','عمليه':'process',
+  'سير العمل':'workflow','خطوه':'step','خطوات':'steps','مرحله':'stage',
+
+  /* --- Marketing ---------------------------------------------------------------- */
+  'تسويق':'marketing','حمله':'campaign','علامه تجاريه':'brand','موقع الكتروني':'website',
+  'سوشال':'social media','محتوى':'content',
+
+  /* --- Legal --------------------------------------------------------------------- */
+  'قانوني':'legal','قانون':'law legal','بند':'clause','التزام':'obligation compliance',
+  'امتثال':'compliance','لائحه':'regulation','نزاع':'dispute','مطالبه':'claim',
+
+  /* --- where / when ------------------------------------------------------------------ */
+  'قبل':'before','بعد':'after','عند':'at','اثناء':'during','خلال':'during',
+  'مكتب':'office','المكتب':'office','ميدان':'field','ميداني':'field',
+  'تسليم':'handover delivery','استلام':'receipt handover','بدايه':'start','نهايه الشهر':'month-end',
+
+  /* --- judgement words the challenge layer looks for ------------------------------------ */
+  'بطيء':'slow','بطي':'slow','بطيئه':'slow','ياخذ وقت':'too long','طويل':'too long',
+  'صعب':'difficult hard','متعب':'painful tedious','مزعج':'painful','فوضى':'nightmare',
+  'سيء':'bad','مره كثير':'a lot','كارثه':'nightmare','مستحيل':'impossible',
+
+  /* --- "we need X" — solution-shaped -------------------------------------------------- */
+  'نحتاج':'we need','نبغى':'we need','نبي':'we need','ابغى':'i need','لازم':'must have to',
+  'المفروض':'should','يفترض':'should','ضروري':'we need must','اقترح':'propose suggest','فكره':'idea',
+  'حل':'solution fix','نسوي':'build make','نبني':'build','ننشئ':'create build',
+
+  /* --- blame --------------------------------------------------------------------------- */
+  'ما يهتم':'does not care','مو مهتم':'does not care','مهمل':'careless lazy',
+  'ما يسوي شي':'does nothing','كسول':'lazy','يتجاهل':'ignores','ما يرد':'does not reply',
+  'ما حد':'nobody','محد':'nobody','احد':'somebody',
+
+  /* --- the customer feels it ------------------------------------------------------------- */
+  'شكوى':'complaint complain','شكاوى':'complaints','يشتكي':'complain',
+  'تصعيد':'escalation escalate','سمعه':'reputation','رضا':'satisfaction',
+  'وعد':'promise','التزام موعد':'sla','موعد':'deadline date'
+};
+
+/* The commonest Arabizi forms. Not a transliteration engine: the
+   aim is that a phone-typed "ma3 el 3omala" is not simply invisible. */
+const ARABIZI = {
+  'mushkila':'problem','moshkela':'problem','mushkil':'problem',
+  'yom':'day','youm':'day','esboo3':'week','osboo3':'week','shahr':'month',
+  'fanni':'technician','fanniyeen':'technicians','mohandis':'engineer',
+  '3ameel':'customer','3omala':'customers','zabon':'customer',
+  'maw2i3':'site','mawqi3':'site','mawaqi3':'sites','maktab':'office',
+  'ziyara':'visit','ziyarat':'visits','qit3a':'part','qita3':'parts',
+  'mustawda3':'warehouse','makhzan':'warehouse','fatoora':'invoice','fawateer':'invoices',
+  'nizam':'system','taqreer':'report','bayanat':'data','mo3tamad':'approved',
+  'ta2kheer':'delay','intizar':'wait','ghalat':'wrong','khata':'error',
+  'kteer':'many','katheer':'many','shway':'few','nos':'half',
+  'lazem':'we need must','nabi':'we need','nabgha':'we need','ne7taj':'we need',
+  'batee2':'slow','batee':'slow','sa3b':'difficult','ta3ban':'painful',
+  'shakwa':'complaint','salama':'safety','jawda':'quality','siyana':'maintenance'
+};
+
+/* Clitics. Arabic glues the article and single-letter prepositions
+   and conjunctions onto the front of a word, and possessives onto
+   the back, so the surface form of one stem has many spellings. */
+const AR_PRE = ['وال', 'فال', 'بال', 'كال', 'لل', 'ال', 'و', 'ف', 'ب', 'ك', 'ل'];
+const AR_SUF = ['هما', 'كما', 'هم', 'هن', 'كم', 'نا', 'ها', 'ات', 'ون', 'ين', 'يه', 'ه', 'ك', 'ي'];
+
+function arLookup(w) {
+  if (AR[w]) return AR[w];
+  for (const p of AR_PRE) {
+    if (w.length > p.length + 1 && w.startsWith(p)) {
+      const b = w.slice(p.length);
+      if (AR[b]) return AR[b];
+      for (const sf of AR_SUF) {
+        if (b.length > sf.length + 1 && b.endsWith(sf) && AR[b.slice(0, -sf.length)]) return AR[b.slice(0, -sf.length)];
+      }
+    }
+  }
+  for (const sf of AR_SUF) {
+    if (w.length > sf.length + 1 && w.endsWith(sf) && AR[w.slice(0, -sf.length)]) return AR[w.slice(0, -sf.length)];
+  }
+  return '';
+}
+
+/* Two-word phrases first ("قطع غيار" is spare parts, not parts and
+   a change of clothes), then single words. */
+function arShadow(s) {
+  const norm = normAr(s).toLowerCase();
+  const raw = norm.match(/[\u0621-\u064A]+/g) || [];
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    if (i + 1 < raw.length) {
+      const pair = raw[i] + ' ' + raw[i + 1];
+      if (AR[pair]) { out.push(AR[pair]); i++; continue; }
+      const bare = pair.replace(/^ال/, '').replace(/ ال/g, ' ');
+      if (AR[bare]) { out.push(AR[bare]); i++; continue; }
+    }
+    const hit = arLookup(raw[i]);
+    if (hit) out.push(hit);
+  }
+  (norm.match(/[a-z0-9]{3,}/g) || []).forEach(w => { if (ARABIZI[w]) out.push(ARABIZI[w]); });
+  return out.join(' ');
+}
+
+function hasArabic(s) { return /[\u0621-\u064A]/.test(String(s || '')); }
+
+/* Everything below reads folded text. The original is kept because
+   word counts, quoting and display must use what the person wrote,
+   never the shadow. */
+function fold(s) {
+  const str = normAr(s);
+  const sh = arShadow(s);
+  return sh ? str + ' \n ' + sh : str;
+}
+
 const NUM_WORD = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|dozen';
 /* A figure, however it was written. Counting only digits as evidence
    penalised everyone who writes "forty technicians" instead of "40". */
@@ -106,14 +392,18 @@ const NUM = new RegExp('\\b(\\d+|' + NUM_WORD + ')\\b', 'i');
 const NUMBERISH = new RegExp('\\b(\\d+|' + NUM_WORD + '|few|several|couple|most|every|all|half)\\b', 'i');
 
 function readSlots(text) {
-  const t = ' ' + String(text || '').toLowerCase().replace(/\s+/g, ' ') + ' ';
-  const words = t.split(' ').filter(Boolean).length;
+  /* Tests run on the folded text so the Arabic rules fire; the word
+     count runs on what the person actually wrote, because the shadow
+     would otherwise make every Arabic submission look longer than it
+     is and skip the "there is not much here" check. */
+  const t = ' ' + fold(text).toLowerCase().replace(/\s+/g, ' ') + ' ';
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
   const has = re => re.test(t);
 
   return {
     /* Enough said to route on. Eight words is about one real
        sentence; below that there is nothing to read. */
-    problem: words >= 8 && /[a-z]/.test(t),
+    problem: words >= 8 && /[a-z\u0621-\u064A]/.test(t),
 
     /* A cost is a consequence with a size, or any figure at all.
        "It is annoying" is not a cost; "we drive back" is. */
@@ -189,7 +479,10 @@ const CHALLENGES = [
     test: t => /\b(they (never|always|don'?t|do not|refuse|forget|fail)|nobody (bothers|cares|checks)|lazy|incompetent|useless|careless|their fault|because of (them|him|her)|the (\w+ )?team (never|always|doesn'?t|don'?t))\b/i.test(t),
     line: 'This is written as a problem with people.',
     why: 'A system cannot be built to make somebody care. It can be built to make the right thing the easy thing \u2014 but only if the step that lets the mistake through is described.',
-    ask: 'Which step in the process lets this happen \u2014 what would have to be in front of them for it to go right?' },
+    ask: 'Which step in the process lets this happen \u2014 what would have to be in front of them for it to go right?' ,
+    lineAr: 'هذا يقرأ كشكوى على أشخاص، مو كوصف لمشكلة في النظام.',
+    whyAr: 'ما نقدر نبني شي يخلي أحداً يهتم. لكن نقدر نبني شي يخلي الخطوة الصح هي الأسهل، أو يخلي الخطوة الناقصة ظاهرة لمن تُنسى.',
+    askAr: 'وش الخطوة الي تُنسى أو تنعمل غلط — بغض النظر عن مين سواها؟' },
 
   { id: 'solution',
     /* "We need a dashboard" tells a reviewer nothing about what
@@ -199,27 +492,39 @@ const CHALLENGES = [
             && !/\b(because|so that|today|currently|at the moment|right now|the problem|goes wrong|we lose|we miss|we have to|ends up)\b/i.test(t),
     line: 'This reads as a solution rather than a problem.',
     why: 'Name the solution and the review can only say yes or no to that one thing. Describe what goes wrong and somebody may know a simpler fix, or spot that four teams have the same problem.',
-    ask: 'What goes wrong today, if nobody builds anything?' },
+    ask: 'What goes wrong today, if nobody builds anything?' ,
+    lineAr: 'هذا يقرأ كحل، مو كمشكلة.',
+    whyAr: 'لو سميت الحل، المراجعة ما تقدر إلا تقول نعم أو لا لذلك الشي بالذات. ولو وصفت الي يطلع غلط، يمكن أحد يعرف حلاً أبسط، أو ينتبه إن أربعة فرق عندهم نفس المشكلة.',
+    askAr: 'وش يصير غلط اليوم، لو ما أحد بنى أي شي؟' },
 
   { id: 'unmeasured',
     test: t => /\b(slow|too long|forever|ages|a lot|lots|huge|massive|always|never|constantly|inefficien|waste|tedious|painful|nightmare|difficult|hard)\b/i.test(t)
             && !NUM.test(t),
     line: 'Every word here is a judgement, and none of it is a measurement.',
     why: 'Section 01 says no part of the growth target may be attributed to AI without evidence. Evidence means a number taken BEFORE anything changes \u2014 and the only person who can give it is you, now.',
-    ask: 'Put any number on it: minutes, times a week, people, riyals. A rough one is worth more than none.' },
+    ask: 'Put any number on it: minutes, times a week, people, riyals. A rough one is worth more than none.' ,
+    lineAr: 'كل كلمة هنا حكم، وما فيه ولا قياس واحد.',
+    whyAr: 'البند ٠١ يقول ما يُنسب أي جزء من الهدف للذكاء الاصطناعي بلا دليل. والدليل رقم يُؤخذ قبل ما يتغير أي شي — والوحيد الي يقدر يعطيه هو أنت، الحين.',
+    askAr: 'حط أي رقم: دقائق، مرات في الأسبوع، أشخاص، ريالات. رقم تقريبي أفضل من لا شي.' },
 
   /* Last, and short. Where a judgement with no number is also brief,
      "put a number on it" is worth more than "write more", so this only
      catches what is too short to say anything at all. */
   { id: 'thin',
-    test: t => String(t).trim().split(/\s+/).filter(Boolean).length < 10,
+    test: t => String(t).split('\n')[0].trim().split(/\s+/).filter(Boolean).length < 10,
     line: 'There is not much here yet.',
     why: 'Short submissions are the ones closed without a decision, because the reviewer cannot tell what is being asked.',
-    ask: 'Two or three sentences is plenty. What happens, and what does it cost when it does?' }
+    ask: 'Two or three sentences is plenty. What happens, and what does it cost when it does?' ,
+    lineAr: 'ما فيه كثير هنا لحد الآن.',
+    whyAr: 'الإرسالات القصيرة هي الي تُقفل بلا قرار، لأن المراجع ما يقدر يعرف وش المطلوب.',
+    askAr: 'جملتين أو ثلاث تكفي. وش يصير، ووش يكلف لما يصير؟' }
 ];
 
 function challengeFor(text, alreadyShown) {
-  const t = String(text || '');
+  /* Folded, so "نحتاج داشبورد" trips the solution-shaped challenge
+     exactly as "we need a dashboard" does. The `thin` test below
+     measures the original, not the shadow. */
+  const t = fold(text);
   return CHALLENGES.find(c => !alreadyShown.includes(c.id) && c.test(t)) || null;
 }
 
@@ -267,9 +572,12 @@ const DEPARTMENTS = [
     ask: 'Which employee group does this affect?',
     match: /\b(\bhr\b|employee|staff|hiring|recruit|onboard|joiner|leave request|payroll|appraisal|resignation|headcount)/i },
 
-  { name: 'Security', owns: 'site security, access control and incident reporting',
+  { name: 'Security', owns: 'site security, safety, access control and incident reporting',
     ask: 'Which site, area or asset does this concern?',
-    match: /\b(security|guard|badge|gate pass|cctv|surveillance|incident|intrusion|visitor|access control|patrol)/i },
+    /* safety|accident|injur|hazard|permit were missing until an Arabic
+       test routed two safety incidents and a work-permit delay to IT on
+       the word "access". The same sentence in English did the same. */
+    match: /\b(security|safety|accident|injur|hazard|\bppe\b|work permit|permit to work|permit|guard|badge|gate pass|cctv|surveillance|incident|intrusion|visitor|access control|patrol)/i },
 
   { name: 'Training', owns: 'courses, certification and competency',
     ask: 'Which role or competency is this training for?',
@@ -293,7 +601,7 @@ const deptNamed = n => DEPARTMENTS.find(d => d.name === n) || null;
 
 function routeOf(text) {
   const scored = DEPARTMENTS
-    .map(d => ({ d, hits: (String(text).match(new RegExp(d.match.source, 'gi')) || []).length }))
+    .map(d => ({ d, hits: (fold(text).match(new RegExp(d.match.source, 'gi')) || []).length }))
     .filter(x => x.hits > 0)
     .sort((a, b) => b.hits - a.hits);
   if (!scored.length) return { dept: null, why: '', rival: null };
@@ -392,7 +700,7 @@ const DIMENSIONS = [
 
 function alignOf(text) {
   const scored = DIMENSIONS
-    .map(x => ({ x, hits: (String(text).match(new RegExp(x.match.source, 'gi')) || []).length }))
+    .map(x => ({ x, hits: (fold(text).match(new RegExp(x.match.source, 'gi')) || []).length }))
     .filter(v => v.hits > 0)
     .sort((a, b) => b.hits - a.hits);
   if (!scored.length) {
@@ -434,7 +742,15 @@ const SAME = {
 };
 
 function terms(s) {
-  return (String(s || '').toLowerCase().match(/[a-z][a-z'-]{2,}/g) || [])
+  /* Folded, so an Arabic submission and an English one describing the
+     same problem share tokens and meet in the register. The Arabic
+     words themselves are kept as tokens as well, so two Arabic
+     submissions still match on vocabulary the map does not cover. */
+  const src = fold(s).toLowerCase();
+  const ar = (src.match(/[\u0621-\u064A]{3,}/g) || [])
+    .map(w => { for (const p of AR_PRE) if (w.length > p.length + 2 && w.startsWith(p)) return w.slice(p.length); return w; })
+    .filter(w => w.length > 2);
+  return (src.match(/[a-z][a-z'-]{2,}/g) || []).concat(ar)
     .map(w => w.replace(/['-]/g, ''))
     .filter(w => w.length > 2 && !STOPWORDS.has(w))
     /* Crude stemming. Without it "invoice" and "invoices" are
@@ -525,7 +841,7 @@ function textOf(e) {
 
 function scoreOf(idea) {
   const all = textOf(idea);
-  const t = ' ' + all.toLowerCase() + ' ';
+  const t = ' ' + fold(all).toLowerCase() + ' ';
   const filled = readSlots(all);
 
   const reach = /\b(everyone|everybody|all (staff|sites|teams|departments)|company|whole|hundred|thousand)\b/.test(t) ? 5
@@ -549,7 +865,7 @@ function scoreOf(idea) {
   /* Evidence, item by item, so the reviewer sees WHY the
      confidence is what it is and what would move it. */
   const evidence = [
-    { got: NUM.test(all), weight: 0.30,
+    { got: NUM.test(fold(all)), weight: 0.30,
       have: 'A figure was given at intake.', missing: 'No figure anywhere — the baseline is a word, not a number.' },
     { got: filled.cost, weight: 0.20,
       have: 'The cost of it going wrong was described.', missing: 'The cost of it going wrong was never described.' },
@@ -653,7 +969,8 @@ if (typeof window !== 'undefined') {
     DIMENSIONS, alignOf,
     similarTo, textOf, SIMILAR_AT,
     scoreOf, ownerFor,
+    hasArabic, fold, arShadow,
     SLA_DAYS, dueDate, daysBetween, STATUSES, CLOSED, NEEDS_NOTE
   };
 }
-if (typeof module !== 'undefined') module.exports = { readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, textOf };
+if (typeof module !== 'undefined') module.exports = { hasArabic, fold, arShadow, CHALLENGES, DIMENSIONS, SIMILAR_AT, completeness, readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, textOf };

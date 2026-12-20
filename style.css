@@ -1324,3 +1324,28 @@ table.dims td{ font-family:var(--font-mono); font-size:13px; }
   border-color:var(--navy);
   color:#fff;
 }
+
+/* ── Arabic ────────────────────────────────────────────────────────────
+   Text the submitter wrote, and questions asked back in their language,
+   carry dir="rtl" from app.js. Everything here is about making that
+   render as Arabic rather than as English with the words reversed:
+   a typeface with real Arabic coverage, and the line height Arabic
+   needs — its ascenders and descenders are taller than Latin's, so the
+   page's default leading sets Arabic too tight to read quickly. */
+[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+  font-family: "Segoe UI", "Noto Naskh Arabic", "Traditional Arabic", Tahoma, sans-serif;
+  line-height: 1.85;
+}
+.field[dir="rtl"] > span { text-align: right; }
+.field[dir="rtl"] input,
+.field[dir="rtl"] textarea { direction: rtl; text-align: right; }
+textarea[dir="rtl"] { line-height: 1.85; }
+/* Latin fragments inside Arabic — SAP, IDEA-0004, a number — stay
+   left-to-right inside the right-to-left line instead of jumping. */
+[dir="rtl"] code,
+[dir="rtl"] b[dir="ltr"] { direction: ltr; unicode-bidi: embed; display: inline-block; }
+/* An English fragment left inside a right-to-left block keeps its own
+   direction, so its full stop does not jump to the front of the line. */
+[dir="rtl"] [dir="ltr"] { direction: ltr; text-align: left; }

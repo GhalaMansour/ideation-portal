@@ -306,6 +306,11 @@ function note(e, text) {
 
 async function readTurn() {
   const said = saidSoFar(s);
+  /* Set before anything is composed. It was set further down at first,
+     after the probes had already been built, so the first turn came
+     back in English to somebody writing Arabic — the exact failure
+     this was meant to fix. */
+  LANG = langOf(said);
   if (!s.problem || s.problem.split(/\s+/).filter(Boolean).length < 4) {
     return fail('Write a sentence or two first — what happens, and what goes wrong because of it.');
   }
@@ -334,7 +339,7 @@ async function readTurn() {
   } else {
     s.engine = AI_ENDPOINT ? 'fallback' : 'rules';
     s.ai = null;
-    s.probes = local.probes.map(p => ({ key: p.key, probe: p.probe, decides: p.decides }));
+    s.probes = local.probes.map(p => ({ key: p.key, probe: ask(p, 'probe'), decides: ask(p, 'decides') }));
   }
 
   const ch = E.challengeFor(said, s.shownChallenges);
@@ -362,6 +367,20 @@ async function readTurn() {
   else render();
 }
 
+/* The submitter writes in their own language; the questions come back
+   in it. Johnson Controls ARABIA — a technician in Dammam writing
+   Arabic was, until this, asked everything in English, and scored as
+   if he had written nothing at all.
+
+   The page chrome stays English for now. Full localisation of every
+   label is a named next step, not something to pretend is done. */
+function langOf(s) { return E.hasArabic(s) ? 'ar' : 'en'; }
+function ask(obj, field) {
+  return (LANG === 'ar' && obj[field + 'Ar']) ? obj[field + 'Ar'] : obj[field];
+}
+let LANG = 'en';
+function rtl(s) { return E.hasArabic(s) ? ' dir="rtl" lang="ar"' : ''; }
+
 function decide() {
   const said = saidSoFar(s);
   const rt = E.routeOf(said);
@@ -376,7 +395,13 @@ function decide() {
   const aiLevel = ai && E.LEVEL_NAMES.includes(ai.level) ? ai.level : null;
 
   s.dept = aiDept || (rt.dept ? rt.dept.name : '');
-  s.why = (aiDept && ai.why) || (s.dept === (rt.dept && rt.dept.name) ? rt.why : 'This is about ' + ((E.deptNamed(s.dept) || {}).owns || 'work this department owns') + ', which ' + s.dept + ' owns.');
+  /* With no department the old fallback built "This is about work this
+     department owns, which  owns." — a broken sentence shown to the one
+     submitter the portal had already failed. */
+  s.why = (aiDept && ai.why)
+    || (!s.dept ? ''
+    : s.dept === (rt.dept && rt.dept.name) ? rt.why
+    : 'This is about ' + ((E.deptNamed(s.dept) || {}).owns || 'the work that department owns') + ', which ' + s.dept + ' owns.');
   s.rival = (ai && ai.rival) || (aiDept ? null : rt.rival);
   s.level = aiLevel || lv.level;
   s.whyLevel = (aiLevel && ai.whyLevel) || (s.level === lv.level ? lv.why : E.LEVELS[s.level].blurb);
@@ -450,7 +475,7 @@ function renderSubmit() {
       ${s.similar.map(m => `
         <div class="simrow">
           <div class="simtop"><b>${esc(m.id)}</b> ${statusTag(m.status)}<span>${esc(m.dept)}</span><i>${m.score}% alike</i></div>
-          <p>${esc(m.problem.slice(0, 190))}${m.problem.length > 190 ? '…' : ''}</p>
+          <p${rtl(m.problem)}>${esc(m.problem.slice(0, 190))}${m.problem.length > 190 ? '…' : ''}</p>
           <small>${s.similarHow === 'meaning' ? 'Also shares' : 'Shared words'}: ${m.shared.length ? m.shared.map(w => `<code>${esc(w)}</code>`).join(' ') : '<i>no words in common at all</i>'}</small>
         </div>`).join('')}
       <label class="field inline"><span>Is yours the same thing?</span>
@@ -465,9 +490,9 @@ function renderSubmit() {
   /* ---- the challenge, chapter one's second verb ---- */
   const challenge = s.challenge ? `
     <div class="notice challenge">
-      <b>${esc(s.challenge.line)}</b>
-      <p>${esc(s.challenge.why)}</p>
-      <p class="ask">${esc(s.challenge.ask)}</p>
+      <b${rtl(ask(s.challenge, 'line'))}>${esc(ask(s.challenge, 'line'))}</b>
+      <p${rtl(ask(s.challenge, 'why'))}>${esc(ask(s.challenge, 'why'))}</p>
+      <p class="ask"${rtl(ask(s.challenge, 'ask'))}>${esc(ask(s.challenge, 'ask'))}</p>
       <small>You can ignore this and send it anyway.</small>
     </div>` : '';
 
@@ -481,7 +506,7 @@ function renderSubmit() {
         <p class="promise">It will ask you <b>at most ${E.MAX_TURNS * E.PROBES_PER_TURN} short questions</b> after this, and fewer if you have already covered them. Then it stops, whether or not it knows everything.</p>
       </div>
       <label class="field"><span>In your own words</span>
-        <textarea data-open-text rows="6" placeholder="What happens today, and what goes wrong because of it.">${esc(s.problem)}</textarea></label>
+        <textarea data-open-text rows="6"${rtl(s.problem)} placeholder="What happens today, and what goes wrong because of it.">${esc(s.problem)}</textarea></label>
       <label class="field"><span>Your name and team</span>
         <input data-submitter type="text" value="${esc(s.submitter)}" placeholder="So somebody can come back to you"></label>`;
     act('Send it', () => { s.turn = 0; readTurn(); }, true);
@@ -496,8 +521,8 @@ function renderSubmit() {
       + challenge + similar + transcript
       + `<div class="notice"><b>Only what is missing.</b><p>${engineTag(s.engine)} It read everything you have written so far, so nothing you have already said is asked again.</p></div>`
       + s.probes.map((p, i) => `
-        <label class="field"><span>${i + 1}. ${esc(p.probe)}</span>
-          ${p.decides ? `<small class="hint">${esc(p.decides)}</small>` : ''}
+        <label class="field"${rtl(p.probe)}><span>${i + 1}. ${esc(p.probe)}</span>
+          ${p.decides ? `<small class="hint"${rtl(p.decides) || ' dir="ltr"'}>${esc(p.decides)}</small>` : ''}
           <input data-probe="${esc(p.probe)}" type="text" value="${esc(s.answers[p.probe] || '')}"></label>`).join('')
       + `<div class="notice"><b>Answer what you can.</b><p>A blank answer is recorded as blank, and ${esc(s.dept || 'the department')} can ask again. You will not be stopped from sending.</p></div>`;
     act('Answer and continue', () => { s.turn++; readTurn(); }, true);
@@ -550,7 +575,7 @@ function renderSubmit() {
       + `<label class="field"><span>Your name and team</span>
            <input data-submitter type="text" value="${esc(s.submitter)}" placeholder="So somebody can come back to you"></label>`
       + (s.conceded.length ? `<div class="notice"><b>What it stopped asking</b>
-           <p>${s.conceded.map(k => esc((E.SLOTS.find(x => x.key === k) || {}).probe || k)).join(' ')}</p>
+           <p${rtl(LANG === 'ar' ? 'ا' : '')}>${s.conceded.map(k => esc(ask(E.SLOTS.find(x => x.key === k) || {}, 'probe') || k)).join(' ')}</p>
            <small>Handed to ${esc(s.dept || 'the department')}, who are better placed to ask it than a form is.</small></div>` : '');
 
     const rel = document.querySelector('[data-relation]');
@@ -606,7 +631,7 @@ function renderMine() {
         const c = clockFor(e);
         return `<button class="regrow" data-open="${esc(e.id)}">
           <span class="regtop"><b>${esc(e.id)}</b> ${statusTag(e.status)}<span class="tag ${c.cls}">${esc(c.label)}</span><span class="regtags">${esc(e.dept)} · ${esc(e.level)}</span></span>
-          <span class="regbody">${esc(e.problem.slice(0, 150))}${e.problem.length > 150 ? '…' : ''}</span>
+          <span class="regbody"${rtl(e.problem)}>${esc(e.problem.slice(0, 150))}${e.problem.length > 150 ? '…' : ''}</span>
           ${(e.notes || []).length ? `<small class="lastnote">${esc(e.notes[0].at)} — ${esc(e.notes[0].text)}</small>` : ''}
         </button>`; }).join('') + `</div>`
       : `<div class="notice"><b>Nothing submitted under this name yet.</b></div>`);
@@ -658,7 +683,7 @@ function renderRegister() {
         <button class="regrow" data-open="${esc(e.id)}">
           <span class="regtop"><b>${esc(e.id)}</b> ${statusTag(e.status)}<span class="tag ${c.cls}">${esc(c.label)}</span>
             <span class="regtags">${esc(e.dept)} · ${esc(e.level)}${e.align && e.align.name ? ' · ' + esc(e.align.name) : ''}</span></span>
-          <span class="regbody">${esc(e.problem.slice(0, 150))}${e.problem.length > 150 ? '…' : ''}</span>
+          <span class="regbody"${rtl(e.problem)}>${esc(e.problem.slice(0, 150))}${e.problem.length > 150 ? '…' : ''}</span>
           <small>Size ${sc.size} · first ${sc.value} · evidence ${Math.round(sc.confidence * 100)}% <b>${esc(sc.grade)}</b>${e.owner ? ' · ' + esc(e.owner.name) : ''}</small>
         </button>`).join('') : `<div class="notice"><b>Nothing matches that filter.</b></div>`) + `</div>`;
 
@@ -703,7 +728,7 @@ function renderEntry() {
          <div class="end"><small>Level</small><b>${esc(E.LEVELS[e.level] ? E.LEVELS[e.level].label : e.level)}</b><p>${esc(e.whyLevel || '')}</p></div>
        </div>`
 
-    + `<div class="notice"><b>In their own words</b><p>${esc(e.problem)}</p></div>`
+    + `<div class="notice"><b>In their own words</b><p${rtl(e.problem)}>${esc(e.problem)}</p></div>`
     + (qa.length ? `<div class="notice"><b>What it asked, and why</b>${qa.map(([q, a]) => `<p><b>${esc(q)}</b>${esc(a)}</p>`).join('')}
          <small>${e.turns || 1} ${e.turns === 1 ? 'round' : 'rounds'}${(e.conceded || []).length ? ' · stopped asking about: ' + e.conceded.map(esc).join(', ') : ''}</small></div>`
        : `<div class="notice"><b>Nothing extra was asked</b><p>The opening description already covered what a reviewer needs.</p></div>`)

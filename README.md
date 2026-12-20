@@ -35,6 +35,56 @@ there is a second year.
 
 ---
 
+## Arabic, first
+
+The portal shipped unable to read the language of the country it is for.
+Walking it as a technician in Dammam rather than as its author, a complete
+Arabic description of a problem — cost, rate, scale, the system it lives in —
+produced this against the identical English text:
+
+| | English | Arabic |
+|---|---|---|
+| completeness | 100% | **0%** |
+| department | Service | **not identified** |
+| strategic dimension | Customer experience | **none** |
+| evidence | 100% Evidenced | **10% Provisional** |
+| size | 12 | **0.1** |
+| duplicates found | 2 | **none** |
+
+It then asked him to describe the problem he had just spent four lines
+describing, directly beneath a line promising that nothing already said would
+be asked again. One cause: the tokenizer was `/[a-z]/`.
+
+**The approach is one token space, not two rule sets.** A second set of Arabic
+rules drifts from the first, and whichever is used less rots. Instead each
+Arabic word is normalised (tashkeel and tatweel stripped, alef/yeh/teh-marbuta
+unified, Arabic-Indic digits mapped to ASCII), stripped of its clitics, looked
+up in one vocabulary, and its English equivalent appended as a shadow. Every
+rule, score, challenge and similarity measure below then works in both
+languages from one file.
+
+It buys cross-language duplicate detection for free. An Arabic submission with
+**no English words in it at all** now finds its English twin in the register on
+`customer · visit · part · before · office · approved`, with no model and no
+network.
+
+Questions, challenges and their reasons come back in the language the person
+wrote in, right-to-left, and the worker is told the same.
+
+**Honest limits.** This is a vocabulary, not a parser: no grammar, no
+morphological analyser. An unusual word or a heavy dialect spelling does not
+fold, and the submission degrades to whatever English it contains. Arabizi is
+handled only in its commonest forms. Both are arguments for connecting the
+model, which reads the sentence. **The page chrome — navigation, headings,
+button labels — is still English; full localisation is a named next step, not
+something to pretend is done.**
+
+The Arabic pass also found an English defect it was not looking for: `Security`
+had no safety vocabulary at all, so *"two safety incidents and a work permit
+delay"* routed to IT on the word "access", in either language.
+
+---
+
 ## Chapter one — it asks, and then it stops
 
 One box. Then **at most two turns of at most two questions**: four in the worst
@@ -211,7 +261,7 @@ attribution the paper refuses, made visible before anyone acts on it.
 |---|---|
 | `engine.js` | all the thinking, no DOM. Slots, stopping rule, challenges, routing, levels, alignment, similarity, scoring, owner-from-history |
 | `app.js` | five screens and the register |
-| `test.js` | 45 checks. `node test.js` |
+| `test.js` | 69 checks, 24 of them Arabic. `node test.js` |
 | `index.html` · `style.css` | the page |
 | `ai-worker/` | Cloudflare Worker. `POST /turn` writes the questions and the routing (needs the Anthropic key); `POST /similar` compares ideas by meaning (needs only the Workers AI binding, no key) |
 
@@ -228,6 +278,9 @@ browsers enforce CORS, a direct POST does not.
 ---
 
 ## Known limits
+
+- **Arabic is a vocabulary, not a parser**, and the page chrome is still
+  English. See the section above.
 
 - **The meaning threshold is unmeasured.** 0.62 is a reasonable starting point
   for this embedding model, not a number taken from data. Measure it the way

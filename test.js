@@ -433,9 +433,9 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
   const kept = [
     ['the score',            /class="notice score"/],
     ['the evidence rubric',  /class="ev"/],
-    ['the dimension',        /Serves \$\{esc\(e\.align/],
+    ['the dimension',        /T\('serves2'\)/],
     ['what was weak',        /weakAt/],
-    ['the intake figures',   /At intake/]
+    ['the intake figures',   /T\('atIntake'\)/]
   ];
   for (const [what, re] of kept) check(what + " is on the reviewer's record", re.test(ours), true);
 
@@ -443,6 +443,44 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
   check('the entry carries the engine',       /engine: s\.engine/.test(src), true);
   check('the entry carries completeness',     /complete: s\.complete/.test(src), true);
   check('the entry carries what was weak',    /concerns: s\.concerns/.test(src), true);
+})();
+
+
+/* ============================================================
+   SECTION 14 — ENGLISH INTERFACE, ARABIC ANSWERS
+   ============================================================
+   These are two decisions and they were briefly wired together, so
+   a technician typing Arabic into the first box turned the entire
+   page over. Understanding somebody's language is not the same
+   decision as choosing the product's.
+   ============================================================ */
+(function () {
+  const fs = require('fs'), path = require('path');
+  const lang = fs.readFileSync(path.join(__dirname, 'lang.js'), 'utf8');
+  const app  = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+
+  console.log('\n--- THE INTERFACE IS ENGLISH ---');
+  check('the chrome starts in English', /let LOCALE = 'en'/.test(lang), true);
+  check('an unknown locale falls back to English', /LOCALE = \(v === 'ar' \? 'ar' : 'en'\)/.test(lang), true);
+  check('typing does not change the chrome', /setLang\(langOf\(said\), true\)/.test(app), false);
+  check('only the toggle changes it', /langBtn.*setUILang/s.test(app), true);
+
+  console.log('\n--- BUT THE ANSWERS FOLLOW THE PERSON ---');
+  check('the reply language is still detected', /setLang\(langOf\(said\)\)/.test(app), true);
+  check('every slot still has an Arabic question',
+        E.SLOTS.every(x => x.probeAr && /[\u0621-\u064A]/.test(x.probeAr)), true);
+  check('every challenge still has an Arabic ask',
+        E.CHALLENGES.every(c => c.askAr && /[\u0621-\u064A]/.test(c.askAr)), true);
+  check('Arabic is still read into one token space',
+        E.routeOf('الفني يروح للموقع ويلقى القطعة غلط').dept !== null, true);
+
+  console.log('\n--- AND THE REVIEWER READS IN THE INTERFACE ---');
+  /* Not in whatever the submitter happened to type: a reviewer's own
+     column headings should not change because somebody wrote Arabic. */
+  for (const fn of ['renderMine', 'renderRegister', 'renderEntry', 'renderBoard']) {
+    const at = app.indexOf('function ' + fn + '()');
+    check(fn + ' follows the interface', at > -1 && /LANG = uiLang\(\);/.test(app.slice(at, at + 400)), true);
+  }
 })();
 
 

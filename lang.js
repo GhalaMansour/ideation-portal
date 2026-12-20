@@ -17,12 +17,21 @@
      2. Adding a third language is this file plus nothing.
      3. A translator can be handed one file and no JavaScript.
 
-   The DEFAULT IS ARABIC. This is a Saudi operating company and the
-   people with the problems worth hearing are on sites, not at desks
-   reading English governance papers. English is one click away for
-   anyone who wants it, and the submission conversation still follows
-   whatever language the person actually types in, regardless of the
-   toggle — the toggle sets the chrome, never overrides the person.
+   THE DEFAULT IS ENGLISH. The interface is English because this is
+   how the company runs: the Council's discussion paper, the register
+   a reviewer reads and the screens the Council is shown are all
+   English, and a bilingual reviewer switching between an Arabic
+   interface and an English paper is doing translation work nobody
+   asked for.
+
+   That is a separate decision from whether the portal UNDERSTANDS
+   Arabic, which it must. A technician writes in Arabic and is
+   answered in Arabic — inside the conversation — with the interface
+   around it unchanged. The chrome and the exchange are two different
+   things and only one of them is a product decision about language.
+
+   The Arabic chrome stays available behind the toggle. It costs
+   nothing to keep and it is here if the company ever wants it.
    ============================================================ */
 
 (function () {
@@ -225,6 +234,165 @@
                     ar: 'ما يندمج شي. أنت تقرر، والمراجع يقرر مرة ثانية بعدين.' },
     answersIt:    { en: 'It is with ',                 ar: 'هي عند ' },
 
+    /* ---------- the reviewer's and Council's screens ---------- */
+    regRole:       { en: 'REGISTER', ar: 'السجل' },
+    regTitle:      { en: 'Every idea, wherever it was sent', ar: 'كل فكرة، وين ما انرسلت' },
+    orderBy:       { en: 'Order by', ar: 'رتّب حسب' },
+    ordNewest:     { en: 'Newest', ar: 'الأحدث' },
+    ordValue:      { en: 'Worth doing first', ar: 'الأولى بالعمل' },
+    ordDue:        { en: 'Answer due soonest', ar: 'الأقرب استحقاقاً' },
+    noMatch:       { en: 'Nothing matches that filter.', ar: 'ما فيه شي يطابق هذا الفلتر.' },
+    resetDemo:     { en: 'Reset the demo register', ar: 'صفّر سجل التجربة' },
+    resetAsk:      { en: 'Replace the register with the six illustrative ideas?', ar: 'نرجّع السجل للأفكار الست التوضيحية؟' },
+    status:        { en: 'Status', ar: 'الحالة' },
+    entryRole:     { en: 'REGISTER ENTRY', ar: 'سجل الفكرة' },
+    entryTitle:    { en: 'Everything, and who decided what', ar: 'كل شي، ومين قرر وش' },
+    atIntake:      { en: 'At intake', ar: 'عند الاستلام' },
+    descWas:       { en: 'Description was ', ar: 'الوصف كان ' },
+    ofWhatNeeded:  { en: ' of what a reviewer needs. ', ar: ' مما يحتاجه المراجع. ' },
+    qsAnsweredOf:  { en: ' of 4 questions were answered. Read by ', ar: ' من 4 أسئلة انجابت. قرأها ' },
+    byAssistant:   { en: 'the assistant', ar: 'المساعد' },
+    byRules:       { en: 'the built-in rules', ar: 'القواعد المدمجة' },
+    byFallback:    { en: 'the built-in rules, after the assistant could not be reached', ar: 'القواعد المدمجة، بعد ما المساعد ما كان متاحاً' },
+    askedWhy:      { en: 'What it asked, and why', ar: 'وش سأل، وليش' },
+    nothingAsked:  { en: 'Nothing extra was asked', ar: 'ما سأل شي زيادة' },
+    nothingAskedWhy: { en: 'The opening description already covered what a reviewer needs.', ar: 'الوصف الأول غطّى الي يحتاجه المراجع أصلاً.' },
+    serves2:       { en: 'Serves ', ar: 'تخدم ' },
+    score:         { en: 'Score', ar: 'الدرجة' },
+    size:          { en: 'Size', ar: 'الحجم' },
+    first:         { en: 'First', ar: 'الأولوية' },
+    flaggedSame:   { en: 'Flagged as possibly the same as', ar: 'مُعلَّمة كاحتمال تطابق مع' },
+    decidedBy:     { en: 'Decision — ', ar: 'القرار — ' },
+    whatDecided:   { en: 'What we decided', ar: 'وش قررنا' },
+    whatNext:      { en: 'What happens next', ar: 'وش يصير بعدين' },
+    moveStatus:    { en: 'Move status', ar: 'غيّر الحالة' },
+    yourName:      { en: 'Your name', ar: 'اسمك' },
+    saveDecision:  { en: 'Save the decision', ar: 'احفظ القرار' },
+    needThree:     { en: 'A decision needs three lines.', ar: 'القرار يحتاج ثلاثة أسطر.' },
+    needThreeWhy:  { en: 'Put your name on it. A decision with no name is how ideas go missing.', ar: 'حط اسمك عليه. القرار بلا اسم هو الطريقة الي تضيع فيها الأفكار.' },
+    whyShow:       { en: 'Why (at a level you are willing to show the submitter)', ar: 'ليش (بمستوى ترضى تعرضه على المُرسِل)' },
+    changeStatus:  { en: 'Change the status, or write a decision.', ar: 'غيّر الحالة، أو اكتب قراراً.' },
+    notReviewed:   { en: 'Not reviewed yet.', ar: 'ما انراجعت لحد الآن.' },
+    history:       { en: 'History', ar: 'السجل الزمني' },
+    movedFrom:     { en: 'Moved from ', ar: 'انتقلت من ' },
+    noPilot:       { en: 'No pilot has reported yet.', ar: 'ما فيه تجربة رفعت نتيجة لحد الآن.' },
+    baselineBefore: { en: 'Baseline, taken before', ar: 'خط الأساس، مأخوذ قبل' },
+    target:        { en: 'Target', ar: 'الهدف' },
+    reviewOn:      { en: 'Review on', ar: 'المراجعة في' },
+    beforeLbl:     { en: 'Before:', ar: 'قبل:' },
+    afterLbl:      { en: 'After:', ar: 'بعد:' },
+    running:       { en: 'Running', ar: 'جارية' },
+    stillTesting:  { en: 'Still being tested', ar: 'لسا تحت الاختبار' },
+    reviewer:      { en: 'Reviewer', ar: 'المراجع' },
+    dimension:     { en: 'Dimension', ar: 'البُعد' },
+    notLinked:     { en: 'Not linked', ar: 'غير مربوطة' },
+    nothingRecorded: { en: 'Nothing recorded yet.', ar: 'ما انسجل شي لحد الآن.' },
+    boardRole:     { en: 'THE COUNCIL VIEW', ar: 'شاشة المجلس' },
+    boardTitle:    { en: 'Is the promise being kept?', ar: 'هل الوعد ينحفظ؟' },
+    notHowMany:    { en: 'Not how many ideas. What is proven.', ar: 'مو كم فكرة. وش الي انثبت.' },
+    boardWhy:      { en: 'Section 01 says no portion of the growth target may be attributed to AI without evidence. So the first number here is not how many ideas arrived — it is how many have a baseline somebody could check.', ar: 'البند ٠١ يقول ما يُنسب أي جزء من الهدف للذكاء الاصطناعي بلا دليل. فأول رقم هنا مو كم فكرة وصلت — هو كم وحدة عندها خط أساس يقدر أحد يتحقق منه.' },
+    checkable:     { en: 'Ideas with a checkable baseline', ar: 'أفكار عندها خط أساس قابل للتحقق' },
+    provenValue:   { en: 'Value actually proven', ar: 'القيمة الي انثبتت فعلاً' },
+    totalSize:     { en: 'Total size', ar: 'الحجم الكلي' },
+    weightSits:    { en: 'Where the weight sits', ar: 'وين يقع الثقل' },
+    medianTime:    { en: 'Median time from submission to a decision: ', ar: 'وسيط الوقت من الإرسال للقرار: ' },
+    overdueLbl:    { en: 'Overdue: ', ar: 'متأخرة: ' },
+    nothingLate:   { en: 'Nothing is past its date.', ar: 'ما فيه شي عدّى تاريخه.' },
+    owedLate:      { en: 'Owed an answer and late', ar: 'مستحقة رد ومتأخرة' },
+    provenCaveat:  { en: 'Proven, with its caveat', ar: 'مُثبتة، مع تحفّظها' },
+    illustrative:  { en: 'Illustrative · ', ar: 'توضيحي · ' },
+    noneYet:       { en: 'Nothing submitted under this name yet.', ar: 'ما انرسل شي بهذا الاسم لحد الآن.' },
+    answeredIn:    { en: 'Answered in ', ar: 'انجابت خلال ' },
+    slaA:          { en: 'An ', ar: 'الـ' },
+    slaB:          { en: ' is answered within ', ar: ' يُجاب خلال ' },
+    slaC:          { en: ' days. Due ', ar: ' أيام. مستحقة ' },
+
+    whatHappened: { en: 'What happened',              ar: 'وش صار' },
+
+    /* The statuses. Keyed by their English value, which is what is
+       stored on every entry: translating the DATA would break every
+       record saved before today, so only the label is translated. */
+    'st.New':                 { en: 'New',                 ar: 'جديدة' },
+    'st.With the department': { en: 'With the department', ar: 'عند القسم' },
+    'st.Screened':            { en: 'Screened',            ar: 'مفروزة' },
+    'st.Prioritized':         { en: 'Prioritized',         ar: 'مرتَّبة بالأولوية' },
+    'st.In pilot':            { en: 'In pilot',            ar: 'في تجربة' },
+    'st.Scaled':              { en: 'Scaled',              ar: 'مُعمَّمة' },
+    'st.Merged':              { en: 'Merged',              ar: 'مدموجة' },
+    'st.Not proceeding':      { en: 'Not proceeding',      ar: 'ما راح تمشي' },
+    countNotResult:{ en: 'A count of submissions is not a result.', ar: 'عدّ الإرسالات مو نتيجة.' },
+    evAt70:       { en: 'evidence at 70% or above',    ar: 'الدليل 70٪ أو فوق' },
+    pilotDone:    { en: 'pilot finished, measured against its own baseline',
+                    ar: 'التجربة خلصت، ومقيسة على خط أساسها هي' },
+    baselineNoRes:{ en: 'baseline set, result not in',  ar: 'خط الأساس محدد، والنتيجة ما وصلت' },
+    stillOpen:    { en: ' still open',                  ar: ' لسا مفتوحة' },
+    ofLbl:        { en: ' of ',                         ar: ' من ' },
+    ideasCol:     { en: 'Ideas',                        ar: 'الأفكار' },
+    evidencedCol: { en: 'Evidenced',                    ar: 'موثّقة' },
+    sizeNote:     { en: 'Size is reach × impact × evidence. An idea nobody measured contributes almost nothing, which is the point.',
+                    ar: 'الحجم = الانتشار × الأثر × الدليل. والفكرة الي ما أحد قاسها ما تضيف تقريباً شي — وهذا المقصود.' },
+    nothingDecided:{ en: 'nothing decided yet',         ar: 'ما انقرر شي لحد الآن' },
+    participation:{ en: 'Participation collapses when ideas go unanswered, so this is the number that predicts whether there will be a second year of submissions.',
+                    ar: 'المشاركة تنهار لما الأفكار تبقى بلا رد، فهذا الرقم هو الي يتنبأ هل بيكون فيه سنة ثانية من الإرسالات.' },
+    caveatNote:   { en: 'The caveat is written into the record on purpose. A before-and-after is not proof of cause, and a claim that hides that is the kind the paper refuses.',
+                    ar: 'التحفّظ مكتوب في السجل عن قصد. المقارنة قبل وبعد مو إثبات سببية، والادعاء الي يخفي هذا هو الي ترفضه الورقة.' },
+    reading:      { en: 'READING',                     ar: 'يقرأ' },
+    oneMoment:    { en: 'One moment',                  ar: 'لحظة' },
+    regEyebrow:   { en: 'ONE REGISTER · THIRTEEN DESTINATIONS', ar: 'سجل واحد · ثلاث عشرة جهة' },
+    boardEyebrow: { en: 'WHAT WOULD GO IN FRONT OF THE COUNCIL', ar: 'الي بيوصل للمجلس' },
+    allStatuses:  { en: 'All',                         ar: 'الكل' },
+    clkClosed:    { en: 'Closed',                      ar: 'مقفلة' },
+    clkDueToday:  { en: 'Answer due today',            ar: 'الرد مستحق اليوم' },
+    overdueBy:    { en: ' overdue',                    ar: ' تأخير' },
+    dueIn:        { en: 'Answer due in ',              ar: 'الرد مستحق خلال ' },
+    histTo:       { en: ' to ',                        ar: ' إلى ' },
+    histBy:       { en: ' by ',                        ar: ' بواسطة ' },
+    histWhy:      { en: ' Why: ',                      ar: ' ليش: ' },
+    histNext:     { en: ' Next: ',                     ar: ' بعدين: ' },
+
+    /* ---------- the "how it decides" table ---------- */
+    mH1:           { en: 'Step', ar: 'الخطوة' },
+    mH2:           { en: 'What happens', ar: 'وش يصير' },
+    mH3:           { en: 'Why it is built that way', ar: 'ليش مبنية كذا' },
+    m1a:           { en: '1 · One box', ar: '١ · صندوق واحد' },
+    m1b:           { en: 'What goes wrong, in their words. No department, no category, no solution, no size.', ar: 'وش يصير غلط، بكلماتهم هم. لا قسم، ولا تصنيف، ولا حل، ولا حجم.' },
+    m1c:           { en: 'Every choice put in front of someone at this moment is a reason to close the tab.', ar: 'كل خيار يُوضع قدّام أحد في هذي اللحظة هو سبب يقفل الصفحة.' },
+    m2a:           { en: '2 · It reads, and decides whether to ask', ar: '٢ · يقرأ، ويقرر هل يسأل' },
+    m2b:           { en: 'Eight things make an idea reviewable, weighted by how much each moves a decision. It re-reads everything after every answer and asks for the heaviest thing still missing — one question at a time, four at most. It stops early at 78%.', ar: 'ثمانية أشياء تخلي الفكرة قابلة للمراجعة، موزونة بقدر ما يحرّك كل واحد منها القرار. يعيد القراءة كاملة بعد كل جواب، ويطلب أثقل شي ناقص — سؤال واحد في المرة، وأربعة على الأكثر. ويوقف مبكراً عند ٧٨٪.' },
+    m2c:           { en: 'Asking for the heaviest gap first is how task-oriented dialogue systems choose a question. Stopping on a fill rate or a turn cap is the published heuristic, and it is kept out of the model\'s hands: a model asked when it has heard enough will keep going.', ar: 'طلب أكبر فجوة أولاً هو كيف تختار أنظمة الحوار الموجّهة سؤالها. والتوقف على نسبة امتلاء أو سقف دورات هو القاعدة المنشورة، ومتروكة خارج يد النموذج: نموذج يُسأل متى سمع كفاية بيستمر.' },
+    m3a:           { en: '3 · It pushes back — once', ar: '٣ · يراجعك — مرة وحدة' },
+    m3b:           { en: 'A solution with no problem, a judgement with no number, a complaint about people, or three words. The submitter is asked for the one thing that would fix it; the judgement itself goes on the reviewer\'s record, not on his screen.', ar: 'حل بلا مشكلة، أو حكم بلا رقم، أو شكوى على أشخاص، أو ثلاث كلمات. يُطلب من المُرسِل الشي الواحد الي يصلحها؛ والحكم نفسه يروح لسجل المراجع، مو لشاشته هو.' },
+    m3c:           { en: 'Mohammed Gad\'s words were “challenge and refine”. A wall of criticism on a first submission teaches people not to send a second — and printing our own review criteria at somebody tells them they are being marked.', ar: 'كلمات محمد جاد كانت «يتحدّى ويصقل». وجدار من النقد على أول إرسال يعلّم الناس إنهم ما يرسلون ثانية — وطبع معايير مراجعتنا في وجه أحد يقول له إنه يُقيَّم.' },
+    m4a:           { en: '4 · It searches the register', ar: '٤ · يبحث في السجل' },
+    m4b:           { en: 'TF–IDF cosine over every idea already submitted, in the page, with no model and no network — or by meaning, when the assistant is connected. It never merges.', ar: 'تشابه TF–IDF على كل فكرة أُرسلت قبل، داخل الصفحة، بلا نموذج وبلا شبكة — أو بالمعنى، لما يكون المساعد موصولاً. وما يدمج أبداً.' },
+    m4c:           { en: 'Gad\'s third verb. A similarity score with no reason is something nobody can argue with; a merge is a judgement about two people\'s work.', ar: 'الفعل الثالث عند جاد. ودرجة تشابه بلا سبب ما أحد يقدر يجادلها؛ والدمج حكم على شغل شخصين.' },
+    m5aa:          { en: '5a · Which department', ar: '٥أ · أي قسم' },
+    m5ab:          { en: 'One of thirteen, with its reason. A close second is named out loud.', ar: 'واحد من ثلاثة عشر، مع سببه. والثاني القريب يُسمّى بصوت عالٍ.' },
+    m5ac:          { en: 'Silent arbitration between two plausible owners is how an idea lands in the wrong queue and nobody can see why.', ar: 'التحكيم الصامت بين مالكين محتملين هو كيف تقع الفكرة في الطابور الغلط وما أحد يشوف ليش.' },
+    m5ba:          { en: '5b · Which technical level', ar: '٥ب · أي مستوى تقني' },
+    m5bb:          { en: 'L1 · L2 · L3, unchanged from the IT request model. Scope and impact, never effort. Naming another team makes it an L3 — naming your own does not.', ar: 'L1 · L2 · L3، زي ما هي من نموذج طلبات الآي تي. النطاق والأثر، مو الجهد أبداً. وذكر فريق ثاني يخليها L3 — وذكر فريقك أنت لا.' },
+    m5bc:          { en: 'The submitter wrote it, so the reason can quote them back to themselves instead of asserting something they cannot check.', ar: 'المُرسِل هو الي كتبها، فالسبب يقدر يقتبس كلامه له بدل ما يدّعي شيئاً ما يقدر يتحقق منه.' },
+    m5ca:          { en: '5c · Which part of the strategy', ar: '٥ج · أي جزء من الاستراتيجية' },
+    m5cb:          { en: 'Growth · Cost and productivity · Risk and compliance · Customer experience — recorded at submission, and read by the reviewer.', ar: 'النمو · التكلفة والإنتاجية · المخاطر والالتزام · تجربة العميل — تُسجّل عند الإرسال، ويقرأها المراجع.' },
+    m5cc:          { en: 'Independent reviews of Brightidea, Sideways 6 and Qmarkets all say alignment visible at submission is not a core capability of any of them. §02 asks for it.', ar: 'المراجعات المستقلة لـ Brightidea وSideways 6 وQmarkets كلها تقول إن ربط الفكرة بالاستراتيجية عند الإرسال مو قدرة أساسية في أي منها. والبند ٠٢ يطلبها.' },
+    m5da:          { en: '5d · Which reviewer', ar: '٥د · أي مراجع' },
+    m5db:          { en: 'The person who has decided ideas in that department before, with their record: how many, how many went forward, how fast.', ar: 'الشخص الي قرر أفكاراً في ذلك القسم قبل، مع سجله: كم، وكم مضت، وبأي سرعة.' },
+    m5dc:          { en: 'The same reviews say expert routing informed by evaluation history is missing everywhere. A reviewer whose record is printed next to their name has a reason to answer.', ar: 'نفس المراجعات تقول إن التوجيه للخبير بناءً على سجل التقييم مفقود في كل مكان. والمراجع الي سجله مطبوع جنب اسمه عنده سبب يرد.' },
+    m6a:           { en: '6 · The score', ar: '٦ · الدرجة' },
+    m6b:           { en: 'RICE-shaped, but confidence is computed, not scored — counted from what was captured, and it caps the value. Two numbers: size of the problem, and worth doing first. Both are for the reviewer, not the submitter.', ar: 'على شكل RICE، لكن الثقة تُحسب ولا تُقدَّر — معدودة من الي انلتقط، وتضع سقفاً للقيمة. رقمان: حجم المشكلة، والأولى بالعمل. وكلاهما للمراجع، مو للمُرسِل.' },
+    m6c:           { en: 'Both ICE and RICE die on Confidence, the one number people invent. And one quotient lets a cheap fix outrank a serious problem with nobody able to see it happen.', ar: 'ICE وRICE الاثنان يموتان عند الثقة، وهي الرقم الوحيد الي يخترعه الناس. وخارج قسمة واحد يخلي إصلاحاً رخيصاً يسبق مشكلة جدية وما أحد يشوف كيف صار.' },
+    m7a:           { en: '7 · The clock starts', ar: '٧ · العدّاد يبدأ' },
+    m7b:           { en: 'L1 three days, L2 ten, L3 twenty-one. Shown to the submitter at submission, and an overdue idea is visible to everyone.', ar: 'L1 ثلاثة أيام، وL2 عشرة، وL3 واحد وعشرون. تُعرض على المُرسِل عند الإرسال، والفكرة المتأخرة ظاهرة للكل.' },
+    m7c:           { en: 'The most-cited reason people stop submitting is that an earlier idea vanished.', ar: 'أكثر سبب مذكور لتوقف الناس عن الإرسال هو إن فكرة سابقة اختفت.' },
+    m8a:           { en: '8 · The decision cannot be silent', ar: '٨ · القرار ما يمكن يكون صامتاً' },
+    m8b:           { en: 'Rejecting, merging or prioritizing requires three lines — what we decided, why, what happens next — and a name. The portal will not save without them.', ar: 'الرفض أو الدمج أو ترتيب الأولوية يحتاج ثلاثة أسطر — وش قررنا، وليش، ووش يصير بعدين — واسم. والبوابة ما تحفظ بدونها.' },
+    m8c:           { en: 'The worst outcome in every study is not rejection. It is rejection with no explanation.', ar: 'أسوأ نتيجة في كل الدراسات مو الرفض. هي الرفض بلا تفسير.' },
+    m9a:           { en: '9 · The pilot carries its baseline', ar: '٩ · التجربة تحمل خط أساسها' },
+    m9b:           { en: 'What was true before, taken at intake; the target; the review date; and afterwards what happened, with its caveat written in.', ar: 'وش كان صحيحاً قبل، مأخوذ عند الاستلام؛ والهدف؛ وتاريخ المراجعة؛ وبعدين وش صار، مع تحفّظه مكتوباً.' },
+    m9c:           { en: '§01: no portion of the growth target attributed to AI without evidence. A baseline cannot be reconstructed after the fact, and a before-and-after is not proof of cause.', ar: 'البند ٠١: ما يُنسب أي جزء من هدف النمو للذكاء الاصطناعي بلا دليل. وخط الأساس ما يمكن يُعاد بناؤه بعد الواقعة، والمقارنة قبل وبعد مو إثبات سببية.' },
+    mTitle:        { en: 'How it decides, step by step', ar: 'كيف يقرر، خطوة خطوة' },
+    mFoot:         { en: 'Adding a department is one line — what it owns, and the one thing it needs. Nothing here is approved: the discussion paper is at version 0.2 and the Council has not met.', ar: 'إضافة قسم سطر واحد — وش يملك، والشي الواحد الي يحتاجه. وما فيه شي هنا معتمد: ورقة النقاش في النسخة ٠٫٢ والمجلس ما اجتمع.' },
+
     /* ---------- the reviewer's record ---------- */
     inTheirWords: { en: 'In their own words',         ar: 'بكلماتهم هم' },
     weakAt:       { en: 'What was weak at intake',    ar: 'وش كان ضعيفاً عند الاستلام' },
@@ -232,7 +400,7 @@
                     ar: 'المُرسِل ما شاف أي شي من هذا. انسأل السؤال الي يؤدي له، مرة وحدة، وكان يقدر يتجاهله.' }
   };
 
-  let LOCALE = 'ar';
+  let LOCALE = 'en';
 
   function T(key) {
     const row = STR[key];
@@ -257,7 +425,7 @@
     T: T,
     paintChrome: paintChrome,
     get locale() { return LOCALE; },
-    set locale(v) { LOCALE = (v === 'en' ? 'en' : 'ar'); },
+    set locale(v) { LOCALE = (v === 'ar' ? 'ar' : 'en'); },
     STR: STR
   };
 

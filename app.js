@@ -304,11 +304,19 @@ function meter(pct, left) {
 
 
 
+/* The stored value stays English on every entry, because it is the
+   key the whole register sorts and filters on and translating data
+   breaks every record written before today. Only the LABEL moves. */
+function statusLabel(st) {
+  const v = T('st.' + st);
+  return /^\u27e8/.test(v) ? st : v;   /* unknown key renders as itself */
+}
+
 function statusTag(st) {
   const c = ['Scaled', 'Prioritized'].includes(st) ? 'ok'
           : ['Not proceeding', 'Merged'].includes(st) ? 'muted'
           : st === 'New' ? '' : 'warn';
-  return `<span class="tag ${c}">${esc(st)}</span>`;
+  return `<span class="tag ${c}">${esc(statusLabel(st))}</span>`;
 }
 
 function clockFor(e) {
@@ -319,13 +327,36 @@ function clockFor(e) {
   if (e.decision && e.decision.at) {
     const took = typeof e.decidedInDays === 'number' ? e.decidedInDays : E.daysBetween(e.date, e.decision.at);
     const late = took > (E.SLA_DAYS[e.level] || 10);
-    return { done: true, took, label: 'Answered in ' + took + (took === 1 ? ' day' : ' days'), cls: late ? 'warn' : 'ok' };
+    return { done: true, took, label: T('answeredIn') + days(took), cls: late ? 'warn' : 'ok' };
   }
-  if (E.CLOSED.includes(e.status)) return { done: true, label: 'Closed', cls: 'muted' };
+  if (E.CLOSED.includes(e.status)) return { done: true, label: T('clkClosed'), cls: 'muted' };
   const left = E.daysBetween(today(), e.due);
-  if (left < 0) return { done: false, left, label: Math.abs(left) + ' days overdue', cls: 'late' };
-  if (left === 0) return { done: false, left, label: 'Answer due today', cls: 'warn' };
-  return { done: false, left, label: 'Answer due in ' + left + (left === 1 ? ' day' : ' days'), cls: left <= 2 ? 'warn' : 'ok' };
+  if (left < 0) return { done: false, left, label: days(Math.abs(left)) + T('overdueBy'), cls: 'late' };
+  if (left === 0) return { done: false, left, label: T('clkDueToday'), cls: 'warn' };
+  return { done: false, left, label: T('dueIn') + days(left), cls: left <= 2 ? 'warn' : 'ok' };
+}
+
+/* Arabic counts in three: one takes the singular, two the dual with
+   no numeral, three and up the numeral with a plural. Every place
+   that prints a number of days needs this, so it lives once. */
+/* Entries saved before the translation store the dimension's English
+   name, so the stored string cannot be trusted to carry language.
+   Look it up in the engine's own table instead. */
+function dimName(name) {
+  const d = (E.DIMENSIONS || []).find(x => x.name === name);
+  return d ? ask(d, 'name') : name;
+}
+
+function dimLine(a) {
+  const d = (E.DIMENSIONS || []).find(x => x.name === (a && a.name));
+  return d ? ask(d, 'line') : (a && a.line) || '';
+}
+
+function days(n) {
+  if (window.I18N && window.I18N.locale === 'ar') {
+    return n === 1 ? 'يوم' : n === 2 ? 'يومين' : n + ' أيام';
+  }
+  return n + (n === 1 ? ' day' : ' days');
 }
 
 function note(e, text) {
@@ -435,46 +466,46 @@ function langOf(s) { return E.hasArabic(s) ? 'ar' : 'en'; }
 function ask(obj, field) {
   return (LANG === 'ar' && obj[field + 'Ar']) ? obj[field + 'Ar'] : obj[field];
 }
-/* The page starts in Arabic. This is a Saudi operating company and
-   the people with the problems worth hearing are on sites, not at
-   desks reading English governance papers. */
-let LANG = 'ar';
+/* ============================================================
+   TWO LANGUAGES, TWO DIFFERENT DECISIONS
+   ============================================================
+   LANG is the SUBMITTER's language, detected from what he typed. It
+   decides what the portal SAYS BACK to him - the questions, what it
+   heard, the one thing it asks for. A technician writing Arabic is
+   answered in Arabic, always, with no setting to find.
+
+   I18N.locale is the INTERFACE language, and it is English. That is
+   how the company runs: the discussion paper, the register a
+   reviewer works through and the screens the Council is shown are
+   all English, and a bilingual reviewer switching between an Arabic
+   interface and an English paper is doing translation nobody asked
+   for.
+
+   These were briefly wired together, so typing Arabic into the first
+   box turned the whole page over. They are separate on purpose:
+   understanding somebody's language is not the same decision as
+   choosing the product's. The chrome changes only when a person
+   presses the toggle.
+
+   On the reviewer's screens LANG follows the interface instead,
+   because there the reader IS the interface's audience - what a
+   submitter happened to type should not decide what language a
+   reviewer's own column headings come out in.
+   ============================================================ */
+let LANG = 'en';
 function rtl(s) { return E.hasArabic(s) ? ' dir="rtl" lang="ar"' : ''; }
 
-/* The chrome's words.
-
-   LANG is the SUBMITTER's language, detected from what they typed.
-   I18N.locale is the PAGE's language, set by the toggle. They are
-   deliberately separate: a man writing Arabic into an English-set
-   page is still answered in Arabic, and a reviewer reading the
-   register in English still sees his Arabic text untouched.
-
-   Inside the conversation the two agree, because setLang points the
-   chrome at whatever he typed the moment he types it. Everywhere
-   else the toggle rules. */
 function T(k) { return window.I18N ? window.I18N.T(k) : k; }
+function uiLang() { return window.I18N ? window.I18N.locale : 'en'; }
 
-/* An explicit choice outranks a guess.
+/* The submitter's language, for what is said back to him. */
+function setLang(l) { LANG = l; }
 
-   Auto-detection is right for somebody who has never touched the
-   toggle: they type Arabic, the page answers in Arabic, and nobody
-   had to find a setting. It is wrong for somebody who DID touch it.
-   A bilingual engineer who set the page to English and then pastes
-   an Arabic quote from a technician should not have the whole
-   interface flip underneath them — they already said what they
-   wanted, and overruling that is the page telling a person it knows
-   their language better than they do.
-
-   So: detection drives the chrome until the toggle is pressed, and
-   never again afterwards. The CONVERSATION still follows what was
-   actually typed either way, because answering an Arabic sentence in
-   English is never right regardless of who set what. */
-let langPinned = false;
-function setLang(l, byUser) {
-  LANG = l;
-  if (byUser) langPinned = true;
+/* The interface's language, for everything else. */
+function setUILang(l) {
   if (!window.I18N) return;
-  if (byUser || !langPinned) { window.I18N.locale = l; window.I18N.paintChrome(); }
+  window.I18N.locale = l;
+  window.I18N.paintChrome();
 }
 
 function decide() {
@@ -641,8 +672,8 @@ function renderSubmit() {
     `<li class="${i === at ? 'active' : i < at ? 'done' : ''}" ${i === at ? 'aria-current="step"' : ''}>${i + 1}. ${x}</li>`).join('');
 
   if (s.thinking) {
-    $('role').textContent = 'READING';
-    $('heading').textContent = 'One moment';
+    $('role').textContent = T('reading');
+    $('heading').textContent = T('oneMoment');
     $('form').innerHTML = '<div class="thinking">Reading what you wrote, and checking whether anyone has been here before…</div>';
     return;
   }
@@ -960,6 +991,9 @@ function renderSubmit() {
    ============================================================ */
 
 function renderMine() {
+  /* The reader here is the interface's audience, not the submitter,
+     so ask() follows the interface rather than what he typed. */
+  LANG = uiLang();
   const mine = register.filter(e => e.submitter === whoAmI);
   const people = [...new Set(register.map(e => e.submitter))];
 
@@ -981,14 +1015,14 @@ function renderMine() {
           <span class="regbody"${rtl(e.problem)}>${esc(e.problem.slice(0, 150))}${e.problem.length > 150 ? '…' : ''}</span>
           ${(e.notes || []).length ? `<small class="lastnote">${esc(e.notes[0].at)} — ${esc(e.notes[0].text)}</small>` : ''}
         </button>`; }).join('') + `</div>`
-      : `<div class="notice"><b>Nothing submitted under this name yet.</b></div>`);
+      : `<div class="notice"><b>${esc(T('noneYet'))}</b></div>`);
 
   const sel = $('who');
   if (sel) sel.onchange = () => { whoAmI = sel.value; render(); };
   document.querySelectorAll('[data-open]').forEach(b => {
     b.onclick = () => { selected = b.dataset.open; view = 'entry'; render(); };
   });
-  act('Send an idea', () => { s = blank(); view = 'submit'; render(); }, true);
+  act(T('navSubmit'), () => { s = blank(); view = 'submit'; render(); }, true);
 }
 
 /* ============================================================
@@ -996,6 +1030,9 @@ function renderMine() {
    ============================================================ */
 
 function renderRegister() {
+  /* The reader here is the interface's audience, not the submitter,
+     so ask() follows the interface rather than what he typed. */
+  LANG = uiLang();
   let rows = register.slice();
   if (filterDept) rows = rows.filter(e => e.dept === filterDept);
   if (filterStatus) rows = rows.filter(e => e.status === filterStatus);
@@ -1008,31 +1045,31 @@ function renderRegister() {
 
   const overdue = register.filter(e => !clockFor(e).done && E.daysBetween(today(), e.due) < 0).length;
 
-  $('rid').textContent = 'Every idea, wherever it was sent';
-  $('rtitle').textContent = register.length + (register.length === 1 ? ' idea' : ' ideas');
+  $('rid').textContent = T('regTitle');
+  $('rtitle').textContent = register.length + (register.length === 1 ? T('idea1') : T('ideaN'));
   $('status').textContent = overdue ? overdue + T('overdue') : T('onTime');
   $('steps').innerHTML = '';
-  $('role').textContent = 'ONE REGISTER · THIRTEEN DESTINATIONS';
-  $('heading').textContent = 'The register';
+  $('role').textContent = T('regEyebrow');
+  $('heading').textContent = T('navRegister');
 
   $('form').innerHTML =
     `<div class="filters">
-       <label class="field inline"><span>Department</span><select id="fd"><option value="">All</option>${E.DEPT_NAMES.map(n => `<option ${n === filterDept ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-       <label class="field inline"><span>Status</span><select id="fs"><option value="">All</option>${E.STATUSES.map(n => `<option ${n === filterStatus ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-       <label class="field inline"><span>Order by</span><select id="so">
-         <option value="value" ${sortBy === 'value' ? 'selected' : ''}>Worth doing first</option>
+       <label class="field inline"><span>${esc(T('department'))}</span><select id="fd"><option value="">${esc(T('allStatuses'))}</option>${E.DEPT_NAMES.map(n => `<option ${n === filterDept ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+       <label class="field inline"><span>${esc(T('status'))}</span><select id="fs"><option value="">All</option>${E.STATUSES.map(n => `<option value="${esc(n)}" ${n === filterStatus ? 'selected' : ''}>${esc(statusLabel(n))}</option>`).join('')}</select></label>
+       <label class="field inline"><span>${esc(T('orderBy'))}</span><select id="so">
+         <option value="value" ${sortBy === 'value' ? 'selected' : ''}>${esc(T('ordValue'))}</option>
          <option value="size" ${sortBy === 'size' ? 'selected' : ''}>${esc(T('sizeOf'))}</option>
-         <option value="due" ${sortBy === 'due' ? 'selected' : ''}>Answer due soonest</option>
-         <option value="date" ${sortBy === 'date' ? 'selected' : ''}>Newest</option>
+         <option value="due" ${sortBy === 'due' ? 'selected' : ''}>${esc(T('ordDue'))}</option>
+         <option value="date" ${sortBy === 'date' ? 'selected' : ''}>${esc(T('ordNewest'))}</option>
        </select></label>
      </div>`
     + `<div class="reglist">` + (scored.length ? scored.map(({ e, sc, c }) => `
         <button class="regrow" data-open="${esc(e.id)}">
           <span class="regtop"><b>${esc(e.id)}</b> ${statusTag(e.status)}<span class="tag ${c.cls}">${esc(c.label)}</span>
-            <span class="regtags">${esc(e.dept)} · ${esc(e.level)}${e.align && e.align.name ? ' · ' + esc(e.align.name) : ''}</span></span>
+            <span class="regtags">${esc(e.dept)} · ${esc(e.level)}${e.align && e.align.name ? ' · ' + esc(dimName(e.align.name)) : ''}</span></span>
           <span class="regbody"${rtl(e.problem)}>${esc(e.problem.slice(0, 150))}${e.problem.length > 150 ? '…' : ''}</span>
-          <small>Size ${sc.size} · first ${sc.value} · evidence ${Math.round(sc.confidence * 100)}% <b>${esc(sc.grade)}</b>${e.owner ? ' · ' + esc(e.owner.name) : ''}</small>
-        </button>`).join('') : `<div class="notice"><b>Nothing matches that filter.</b></div>`) + `</div>`;
+          <small>${esc(T('size'))} <b dir="ltr">${sc.size}</b> · ${esc(T('first'))} <b dir="ltr">${sc.value}</b> · ${esc(T('evidence'))} <b dir="ltr">${Math.round(sc.confidence * 100)}%</b> ${esc(ask(sc, 'grade'))}${e.owner ? ' · ' + esc(e.owner.name) : ''}</small>
+        </button>`).join('') : `<div class="notice"><b>${esc(T('noMatch'))}</b></div>`) + `</div>`;
 
   $('fd').onchange = () => { filterDept = $('fd').value; render(); };
   $('fs').onchange = () => { filterStatus = $('fs').value; render(); };
@@ -1040,10 +1077,10 @@ function renderRegister() {
   document.querySelectorAll('[data-open]').forEach(b => {
     b.onclick = () => { selected = b.dataset.open; view = 'entry'; render(); };
   });
-  act('Send an idea', () => { s = blank(); view = 'submit'; render(); });
-  act('The Council view', () => { view = 'board'; render(); }, true);
-  act('Reset the demo register', () => {
-    if (!confirm('Replace the register with the six illustrative ideas?')) return;
+  act(T('navSubmit'), () => { s = blank(); view = 'submit'; render(); });
+  act(T('boardTitle'), () => { view = 'board'; render(); }, true);
+  act(T('resetDemo'), () => {
+    if (!confirm(T('resetAsk'))) return;
     register = SEED.map(e => ({ ...e })); save(); render();
   }, false, true);
 }
@@ -1053,6 +1090,9 @@ function renderRegister() {
    ============================================================ */
 
 function renderEntry() {
+  /* The reader here is the interface's audience, not the submitter,
+     so ask() follows the interface rather than what he typed. */
+  LANG = uiLang();
   const e = register.find(x => x.id === selected);
   if (!e) { view = 'register'; return render(); }
   const sc = E.scoreOf(e);
@@ -1060,18 +1100,18 @@ function renderEntry() {
 
   $('rid').textContent = e.id + ' · ' + e.date + ' · ' + e.submitter;
   $('rtitle').textContent = e.dept + ' · ' + e.level;
-  $('status').textContent = e.status;
+  $('status').textContent = statusLabel(e.status);
   $('steps').innerHTML = '';
-  $('role').textContent = 'REGISTER ENTRY';
-  $('heading').textContent = 'Everything, and who decided what';
+  $('role').textContent = T('entryRole');
+  $('heading').textContent = T('entryTitle');
 
   const qa = Object.entries(e.answers || {});
 
   $('form').innerHTML =
-    `<div class="notice clock ${c.cls}"><b>${esc(c.label)}</b><p>An ${esc(e.level)} is answered within ${E.SLA_DAYS[e.level]} days. Due ${esc(e.due)}.</p></div>`
+    `<div class="notice clock ${c.cls}"><b>${esc(c.label)}</b><p>${esc(T('slaA'))}<span dir="ltr">${esc(e.level)}</span>${esc(T('slaB'))}<span dir="ltr">${E.SLA_DAYS[e.level]}</span>${esc(T('slaC'))}<span dir="ltr">${esc(e.due)}</span>.</p></div>`
 
     + `<div class="endorsements">
-         <div class="end"><small>Department</small><b>${esc(e.dept)}</b><p>${esc(e.why || '')}</p></div>
+         <div class="end"><small>${esc(T('department'))}</small><b>${esc(e.dept)}</b><p>${esc(e.why || '')}</p></div>
          <div class="end"><small>Level</small><b>${esc(E.LEVELS[e.level] ? E.LEVELS[e.level].label : e.level)}</b><p>${esc(e.whyLevel || '')}</p></div>
        </div>`
 
@@ -1087,11 +1127,9 @@ function renderEntry() {
        engine that answered are part of judging how much weight the
        routing deserves, so a reviewer looking at a thin entry can
        see it was thin at intake rather than mishandled afterwards. */
-    + `<div class="notice"><b>At intake</b>
-         <p>Description was <b>${(e.complete != null ? e.complete
-              : E.completeness(E.readSlots([e.problem].concat(Object.values(e.answers || {})).join(' '))))}%</b> of what a reviewer needs.
-            ${(e.answers && Object.keys(e.answers).length) || 0} of ${E.MAX_TURNS * E.PROBES_PER_TURN} questions were answered.
-            Read by ${esc(e.engine === 'ai' ? 'the assistant' : e.engine === 'fallback' ? 'the built-in rules, after the assistant could not be reached' : 'the built-in rules')}.</p>
+    + `<div class="notice"><b>${esc(T('atIntake'))}</b>
+         <p>${esc(T('descWas'))}<b dir="ltr">${(e.complete != null ? e.complete
+              : E.completeness(E.readSlots([e.problem].concat(Object.values(e.answers || {})).join(' '))))}%</b>${esc(T('ofWhatNeeded'))}<b dir="ltr">${(e.answers && Object.keys(e.answers).length) || 0}</b>${esc(T('qsAnsweredOf'))}${esc(e.engine === 'ai' ? T('byAssistant') : e.engine === 'fallback' ? T('byFallback') : T('byRules'))}.</p>
        </div>`
 
     + ((e.concerns || []).length ? `<div class="notice concerns">
@@ -1099,21 +1137,21 @@ function renderEntry() {
          ${e.concerns.map(c => `<p><b>${esc(c.line)}</b> ${esc(c.why)}</p>`).join('')}
          <small>${esc(T('weakNote'))}</small>
        </div>` : '')
-    + (qa.length ? `<div class="notice"><b>What it asked, and why</b>${qa.map(([q, a]) => `<p><b>${esc(q)}</b>${esc(a)}</p>`).join('')}
+    + (qa.length ? `<div class="notice"><b>${esc(T('askedWhy'))}</b>${qa.map(([q, a]) => `<p><b>${esc(q)}</b>${esc(a)}</p>`).join('')}
          <small>${e.turns || 1} ${e.turns === 1 ? 'round' : 'rounds'}${(e.conceded || []).length ? ' · stopped asking about: ' + e.conceded.map(esc).join(', ') : ''}</small></div>`
-       : `<div class="notice"><b>Nothing extra was asked</b><p>The opening description already covered what a reviewer needs.</p></div>`)
+       : `<div class="notice"><b>${esc(T('nothingAsked'))}</b><p>${esc(T('nothingAskedWhy'))}</p></div>`)
 
-    + (e.align && e.align.name ? `<div class="notice align"><b>Serves ${esc(e.align.name)}</b><p>${esc(e.align.line)}</p></div>` : '')
+    + (e.align && e.align.name ? `<div class="notice align"><b>${esc(T('serves2') + dimName(e.align.name))}</b><p>${esc(dimLine(e.align))}</p></div>` : '')
 
-    + `<div class="notice score"><b>Score</b>
+    + `<div class="notice score"><b>${esc(T('score'))}</b>
          <div class="scorerow">
-           <div><small>Size</small><b>${sc.size}</b><i>R${sc.reach} × I${sc.impact} × ${Math.round(sc.confidence * 100)}%</i></div>
-           <div><small>First</small><b>${sc.value}</b><i>÷ effort ${sc.effort}</i></div>
-           <div class="conf ${sc.confidence >= .7 ? 'ok' : sc.confidence >= .45 ? 'warn' : 'late'}"><small>Evidence</small><b>${Math.round(sc.confidence * 100)}%</b><i>${esc(sc.grade)}</i></div>
+           <div><small>${esc(T('size'))}</small><b>${sc.size}</b><i>R${sc.reach} × I${sc.impact} × ${Math.round(sc.confidence * 100)}%</i></div>
+           <div><small>${esc(T('first'))}</small><b>${sc.value}</b><i>÷ effort ${sc.effort}</i></div>
+           <div class="conf ${sc.confidence >= .7 ? 'ok' : sc.confidence >= .45 ? 'warn' : 'late'}"><small>${esc(T('evidence'))}</small><b>${Math.round(sc.confidence * 100)}%</b><i>${esc(sc.grade)}</i></div>
          </div>
-         <ul class="ev">${sc.evidence.map(x => `<li class="${x.got ? 'got' : 'not'}">${esc(x.got ? x.have : x.missing)}</li>`).join('')}</ul></div>`
+         <ul class="ev">${sc.evidence.map(x => `<li class="${x.got ? 'got' : 'not'}">${esc(x.got ? ask(x, 'have') : ask(x, 'missing'))}</li>`).join('')}</ul></div>`
 
-    + ((e.similar || []).length ? `<div class="notice similar"><b>Flagged as possibly the same as</b>
+    + ((e.similar || []).length ? `<div class="notice similar"><b>${esc(T('flaggedSame'))}</b>
          ${e.similar.map(m => `<p><b>${esc(m.id)}</b> — ${m.score}% alike${m.shared ? ' · ' + m.shared.map(esc).join(', ') : ''}</p>`).join('')}
          <small>Submitter said: ${esc(e.relation || 'not sure')}. A reviewer decides, not the page.</small></div>` : '')
 
@@ -1122,38 +1160,38 @@ function renderEntry() {
        be checked against what was true before. */
     + (e.pilot ? `<div class="notice pilot ${e.pilot.verdict === 'Scaled' ? 'proven' : ''}">
          <b>Pilot — ${esc(e.pilot.verdict)}</b>
-         <p><b>Baseline, taken before</b>${esc(e.pilot.baseline)}</p>
-         <p><b>Target</b>${esc(e.pilot.target)}</p>
-         <p><b>Review on</b>${esc(e.pilot.reviewOn)}</p>
-         ${e.pilot.evidence ? `<p><b>What happened</b>${esc(e.pilot.evidence)}</p>` : '<p><b>What happened</b>Not reviewed yet.</p>'}
+         <p><b>${esc(T('baselineBefore'))}</b>${esc(e.pilot.baseline)}</p>
+         <p><b>${esc(T('target'))}</b>${esc(e.pilot.target)}</p>
+         <p><b>${esc(T('reviewOn'))}</b>${esc(e.pilot.reviewOn)}</p>
+         ${e.pilot.evidence ? `<p><b>${esc(T('whatHappened'))}</b>${esc(e.pilot.evidence)}</p>` : `<p><b>${esc(T('whatHappened'))}</b>${esc(T('notReviewed'))}</p>`}
        </div>` : '')
 
     + (e.decision ? `<div class="notice decided">
          <b>Decision — ${esc(e.decision.by)}, ${esc(e.decision.at)}</b>
-         <p><b>What we decided</b>${esc(e.decision.decided)}</p>
+         <p><b>${esc(T('whatDecided'))}</b>${esc(e.decision.decided)}</p>
          <p><b>Why</b>${esc(e.decision.why)}</p>
-         <p><b>What happens next</b>${esc(e.decision.next)}</p>
+         <p><b>${esc(T('whatNext'))}</b>${esc(e.decision.next)}</p>
        </div>` : '')
 
-    + `<fieldset class="reviewer"><legend>Reviewer</legend>
-         <label class="field"><span>Move status</span>
-           <select id="newstatus">${E.STATUSES.map(o => `<option ${o === e.status ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
-         <div class="notice"><b>A decision needs three lines.</b>
+    + `<fieldset class="reviewer"><legend>${esc(T('reviewer'))}</legend>
+         <label class="field"><span>${esc(T('moveStatus'))}</span>
+           <select id="newstatus">${E.STATUSES.map(o => `<option value="${esc(o)}" ${o === e.status ? 'selected' : ''}>${esc(statusLabel(o))}</option>`).join('')}</select></label>
+         <div class="notice"><b>${esc(T('needThree'))}</b>
            <p>For <i>${E.NEEDS_NOTE.join('</i>, <i>')}</i> the portal will not save without them. The worst outcome in every study of these programmes is not rejection — it is rejection with no explanation.</p></div>
-         <label class="field"><span>What we decided</span><input id="d1" type="text" value=""></label>
-         <label class="field"><span>Why (at a level you are willing to show the submitter)</span><input id="d2" type="text" value=""></label>
-         <label class="field"><span>What happens next</span><input id="d3" type="text" value=""></label>
-         <label class="field"><span>Your name</span><input id="d0" type="text" value="${esc((e.owner && e.owner.name) || '')}"></label>
+         <label class="field"><span>${esc(T('whatDecided'))}</span><input id="d1" type="text" value=""></label>
+         <label class="field"><span>${esc(T('whyShow'))}</span><input id="d2" type="text" value=""></label>
+         <label class="field"><span>${esc(T('whatNext'))}</span><input id="d3" type="text" value=""></label>
+         <label class="field"><span>${esc(T('yourName'))}</span><input id="d0" type="text" value="${esc((e.owner && e.owner.name) || '')}"></label>
        </fieldset>`
 
-    + `<details class="transcript"><summary>History</summary>${(e.history || []).length ? e.history.map(h => `<p>${esc(h)}</p>`).join('') : '<p>Nothing recorded yet.</p>'}</details>`;
+    + `<details class="transcript"><summary>${esc(T('history'))}</summary>${(e.history || []).length ? e.history.map(h => `<p>${esc(h)}</p>`).join('') : `<p>${esc(T('nothingRecorded'))}</p>`}</details>`;
 
   act('Back', () => { view = 'register'; render(); });
-  act('Save the decision', () => {
+  act(T('saveDecision'), () => {
     const v = $('newstatus').value, by = $('d0').value.trim();
     const d1 = $('d1').value.trim(), d2 = $('d2').value.trim(), d3 = $('d3').value.trim();
-    if (v === e.status && !d1) return fail('Change the status, or write a decision.');
-    if (!by) return fail('Put your name on it. A decision with no name is how ideas go missing.');
+    if (v === e.status && !d1) return fail(T('changeStatus'));
+    if (!by) return fail(T('needThreeWhy'));
     if (E.NEEDS_NOTE.includes(v) && (!d1 || !d2 || !d3)) {
       return fail('"' + v + '" cannot be saved without all three lines: what, why, and what happens next.');
     }
@@ -1163,7 +1201,7 @@ function renderEntry() {
       e.decision = { by, at: today(), decided: d1, why: d2, next: d3 };
       e.decidedInDays = E.daysBetween(e.date, today());
     }
-    note(e, 'Moved from ' + was + ' to ' + v + ' by ' + by + '.' + (d1 ? ' ' + d1 : '') + (d2 ? ' Why: ' + d2 : '') + (d3 ? ' Next: ' + d3 : ''));
+    note(e, T('movedFrom') + was + T('histTo') + v + T('histBy') + by + '.' + (d1 ? ' ' + d1 : '') + (d2 ? T('histWhy') + d2 : '') + (d3 ? T('histNext') + d3 : ''));
     save();
     render();
   }, true);
@@ -1174,13 +1212,16 @@ function renderEntry() {
    ============================================================ */
 
 function renderBoard() {
+  /* The reader here is the interface's audience, not the submitter,
+     so ask() follows the interface rather than what he typed. */
+  LANG = uiLang();
   const open = register.filter(e => !clockFor(e).done);
   const overdue = open.filter(e => E.daysBetween(today(), e.due) < 0);
   const scored = register.map(e => ({ e, sc: E.scoreOf(e) }));
 
   const byDim = {};
   scored.forEach(({ e, sc }) => {
-    const k = (e.align && e.align.name) || 'Not linked';
+    const k = (e.align && e.align.name) || T('notLinked');
     (byDim[k] = byDim[k] || { n: 0, size: 0, evidenced: 0 });
     byDim[k].n++; byDim[k].size += sc.size;
     if (sc.confidence >= 0.7) byDim[k].evidenced++;
@@ -1193,45 +1234,45 @@ function renderBoard() {
   const medianDays = decided.length
     ? decided.map(e => e.decidedInDays).sort((a, b) => a - b)[Math.floor(decided.length / 2)] : null;
 
-  $('rid').textContent = 'Illustrative · ' + register.length + ' ideas';
-  $('rtitle').textContent = 'The Council view';
+  $('rid').textContent = T('illustrative') + register.length + T('ideaN');
+  $('rtitle').textContent = T('boardTitle');
   $('status').textContent = overdue.length ? overdue.length + T('overdue') : T('onTime');
   $('steps').innerHTML = '';
-  $('role').textContent = 'WHAT WOULD GO IN FRONT OF THE COUNCIL';
-  $('heading').textContent = 'Not how many ideas. What is proven.';
+  $('role').textContent = T('boardEyebrow');
+  $('heading').textContent = T('notHowMany');
 
   $('form').innerHTML =
-    `<div class="notice"><b>A count of submissions is not a result.</b>
-       <p>Section 01 says no portion of the growth target may be attributed to AI without evidence. So the first number here is not how many ideas arrived — it is how many have a baseline somebody could check.</p></div>`
+    `<div class="notice"><b>${esc(T('countNotResult'))}</b>
+       <p>${esc(T('boardWhy'))}</p></div>`
 
     + `<div class="endorsements wide">
-         <div class="end"><small>Ideas with a checkable baseline</small><b>${evidenced} of ${register.length}</b><p>evidence at 70% or above</p></div>
-         <div class="end ${proven ? 'good' : ''}"><small>Value actually proven</small><b>${proven}</b><p>pilot finished, measured against its own baseline</p></div>
-         <div class="end"><small>Still being tested</small><b>${inPilot}</b><p>baseline set, result not in</p></div>
-         <div class="end ${overdue.length ? 'bad' : 'good'}"><small>Owed an answer and late</small><b>${overdue.length}</b><p>of ${open.length} still open</p></div>
+         <div class="end"><small>${esc(T('checkable'))}</small><b dir="ltr">${evidenced}</b><p>${esc(T('ofLbl').trim() + ' ' + register.length + ' — ' + T('evAt70'))}</p></div>
+         <div class="end ${proven ? 'good' : ''}"><small>${esc(T('provenValue'))}</small><b>${proven}</b><p>${esc(T('pilotDone'))}</p></div>
+         <div class="end"><small>${esc(T('stillTesting'))}</small><b>${inPilot}</b><p>${esc(T('baselineNoRes'))}</p></div>
+         <div class="end ${overdue.length ? 'bad' : 'good'}"><small>${esc(T('owedLate'))}</small><b>${overdue.length}</b><p>${esc(T('ofLbl').trim() + ' ' + open.length + T('stillOpen'))}</p></div>
        </div>`
 
-    + `<div class="notice"><b>Where the weight sits</b>
-         <table class="dims"><thead><tr><th>Dimension</th><th>Ideas</th><th>Total size</th><th>Evidenced</th></tr></thead><tbody>
+    + `<div class="notice"><b>${esc(T('weightSits'))}</b>
+         <table class="dims"><thead><tr><th>${esc(T('dimension'))}</th><th>${esc(T('ideasCol'))}</th><th>${esc(T('totalSize'))}</th><th>${esc(T('evidencedCol'))}</th></tr></thead><tbody>
          ${Object.entries(byDim).sort((a, b) => b[1].size - a[1].size).map(([k, v]) =>
-           `<tr><th>${esc(k)}</th><td>${v.n}</td><td>${Math.round(v.size * 10) / 10}</td><td>${v.evidenced}</td></tr>`).join('')}
+           `<tr><th>${esc(dimName(k))}</th><td>${v.n}</td><td>${Math.round(v.size * 10) / 10}</td><td>${v.evidenced}</td></tr>`).join('')}
          </tbody></table>
-         <small>Size is reach × impact × evidence. An idea nobody measured contributes almost nothing, which is the point.</small></div>`
+         <small>${esc(T('sizeNote'))}</small></div>`
 
-    + `<div class="notice"><b>Is the promise being kept?</b>
-         <p>Median time from submission to a decision: <b>${medianDays != null ? medianDays + ' days' : 'nothing decided yet'}</b>.
-            ${overdue.length ? 'Overdue: ' + overdue.map(e => e.id + ' (' + Math.abs(E.daysBetween(today(), e.due)) + 'd, ' + e.dept + ')').join(', ') + '.' : 'Nothing is past its date.'}</p>
-         <small>Participation collapses when ideas go unanswered, so this is the number that predicts whether there will be a second year of submissions.</small></div>`
+    + `<div class="notice"><b>${esc(T('boardTitle'))}</b>
+         <p>${esc(T('medianTime'))}<b>${medianDays != null ? esc(days(medianDays)) : esc(T('nothingDecided'))}</b>.
+            ${overdue.length ? T('overdueLbl') + overdue.map(e => e.id + ' (' + Math.abs(E.daysBetween(today(), e.due)) + 'd, ' + e.dept + ')').join(', ') + '.' : T('nothingLate')}</p>
+         <small>${esc(T('participation'))}</small></div>`
 
-    + `<div class="notice"><b>Proven, with its caveat</b>
+    + `<div class="notice"><b>${esc(T('provenCaveat'))}</b>
          ${register.filter(e => e.pilot && e.pilot.evidence).map(e => `
            <div class="simrow"><div class="simtop"><b>${esc(e.id)}</b>${statusTag(e.status)}<span>${esc(e.dept)}</span></div>
-             <p><b>Before:</b> ${esc(e.pilot.baseline)}</p>
-             <p><b>After:</b> ${esc(e.pilot.evidence)}</p></div>`).join('') || '<p>No pilot has reported yet.</p>'}
-         <small>The caveat is written into the record on purpose. A before-and-after is not proof of cause, and a claim that hides that is the kind the paper refuses.</small></div>`;
+             <p><b>${esc(T('beforeLbl'))}</b> ${esc(e.pilot.baseline)}</p>
+             <p><b>${esc(T('afterLbl'))}</b> ${esc(e.pilot.evidence)}</p></div>`).join('') || `<p>${esc(T('noPilot'))}</p>`}
+         <small>${esc(T('caveatNote'))}</small></div>`;
 
-  act('The register', () => { view = 'register'; render(); });
-  act('Send an idea', () => { s = blank(); view = 'submit'; render(); }, true);
+  act(T('navRegister'), () => { view = 'register'; render(); });
+  act(T('navSubmit'), () => { s = blank(); view = 'submit'; render(); }, true);
 }
 
 /* ============================================================
@@ -1287,10 +1328,7 @@ s = blank();
    whatever this button said before. The button is for reading, not
    for deciding what language the person speaks. */
 const langBtn = $('lang');
-if (langBtn) langBtn.onclick = () => {
-  setLang(window.I18N.locale === 'ar' ? 'en' : 'ar', true);
-  render();
-};
+if (langBtn) langBtn.onclick = () => { setUILang(uiLang() === 'ar' ? 'en' : 'ar'); render(); };
 
-if (window.I18N) { window.I18N.locale = LANG; window.I18N.paintChrome(); }
+if (window.I18N) window.I18N.paintChrome();
 render();

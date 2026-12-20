@@ -71,66 +71,29 @@
 </div>
 
 <section id="matrix" hidden>
-  <h2>How it decides, step by step</h2>
+  <h2 data-t="mTitle">How it decides, step by step</h2>
   <div class="tablewrap">
     <table>
       <thead>
-        <tr><th>Step</th><th>What happens</th><th>Why it is built that way</th></tr>
+        <tr><th data-t="mH1"></th><th data-t="mH2"></th><th data-t="mH3"></th></tr>
       </thead>
       <tbody>
-        <tr><th>1 &middot; One box</th>
-            <td>What goes wrong, in their words. No department, no category, no solution, no size.</td>
-            <td>Every choice put in front of someone at this moment is a reason to close the tab.</td></tr>
-
-        <tr><th>2 &middot; It reads, and decides whether to ask</th>
-            <td>Eight things make an idea reviewable, weighted by how much each moves a decision. It scores what has been said, and asks for the heaviest thing still missing &mdash; <b>two questions a turn, two turns, and then it stops</b>. It stops early at 78%.</td>
-            <td>Asking for the heaviest gap first is how task-oriented dialogue systems choose a question. Stopping on a fill rate or a turn cap is the published heuristic, and it is kept out of the model&rsquo;s hands: a model asked when it has heard enough will keep going.</td></tr>
-
-        <tr><th>3 &middot; It pushes back &mdash; once</th>
-            <td>A solution with no problem, a judgement with no number, a complaint about people, or three words. One line saying what is weak and what would fix it. Ignorable.</td>
-            <td>Mohammed Gad&rsquo;s words were &ldquo;challenge and refine&rdquo;. A wall of criticism on a first submission teaches people not to send a second.</td></tr>
-
-        <tr><th>4 &middot; It searches the register</th>
-            <td>TF&ndash;IDF cosine over every idea already submitted, in the page, with no model and no network. Shows the match and the shared words. <b>It never merges.</b></td>
-            <td>Gad&rsquo;s third verb. A similarity score with no reason is something nobody can argue with; a merge is a judgement about two people&rsquo;s work.</td></tr>
-
-        <tr><th>5a &middot; Which department</th>
-            <td>One of thirteen, with its reason. A close second is named out loud.</td>
-            <td>Silent arbitration between two plausible owners is how an idea lands in the wrong queue and nobody can see why.</td></tr>
-
-        <tr><th>5b &middot; Which technical level</th>
-            <td>L1 &middot; L2 &middot; L3, unchanged from the IT request model. Scope and impact, never effort. Naming another team makes it an L3 &mdash; naming your own does not.</td>
-            <td>The submitter wrote it, so the reason can quote them back to themselves instead of asserting something they cannot check.</td></tr>
-
-        <tr><th>5c &middot; Which part of the strategy</th>
-            <td>Growth &middot; Cost and productivity &middot; Risk and compliance &middot; Customer experience &mdash; said to the <i>submitter</i>, at submission.</td>
-            <td>Independent reviews of Brightidea, Sideways&nbsp;6 and Qmarkets all say alignment coaching visible to submitters is not a core capability of any of them. &sect;02 asks for it.</td></tr>
-
-        <tr><th>5d &middot; Which reviewer</th>
-            <td>The person who has decided ideas in that department before, with their record printed: how many, how many went forward, how fast.</td>
-            <td>The same reviews say expert routing informed by evaluation history is missing everywhere. A reviewer whose record is printed next to their name has a reason to answer.</td></tr>
-
-        <tr><th>6 &middot; The score</th>
-            <td>RICE-shaped, but <b>confidence is computed, not scored</b> &mdash; counted from what was captured, and it caps the value. Two numbers: size of the problem, and worth doing first.</td>
-            <td>Both ICE and RICE die on Confidence, the one number people invent. And one quotient lets a cheap fix outrank a serious problem with nobody able to see it happen.</td></tr>
-
-        <tr><th>7 &middot; The clock starts</th>
-            <td>L1 three days, L2 ten, L3 twenty-one. Shown to the submitter at submission, and an overdue idea is visible to everyone.</td>
-            <td>The most-cited reason people stop submitting is that an earlier idea vanished.</td></tr>
-
-        <tr><th>8 &middot; The decision cannot be silent</th>
-            <td>Rejecting, merging or prioritizing requires three lines &mdash; what we decided, why, what happens next &mdash; and a name. The portal will not save without them.</td>
-            <td>The worst outcome in every study is not rejection. It is rejection with no explanation.</td></tr>
-
-        <tr><th>9 &middot; The pilot carries its baseline</th>
-            <td>What was true before, taken at intake; the target; the review date; and afterwards what happened, with its caveat written in.</td>
-            <td>&sect;01: no portion of the growth target attributed to AI without evidence. A baseline cannot be reconstructed after the fact, and a before-and-after is not proof of cause.</td></tr>
+        <tr><th data-t="m1a"></th><td data-t="m1b"></td><td data-t="m1c"></td></tr>
+        <tr><th data-t="m2a"></th><td data-t="m2b"></td><td data-t="m2c"></td></tr>
+        <tr><th data-t="m3a"></th><td data-t="m3b"></td><td data-t="m3c"></td></tr>
+        <tr><th data-t="m4a"></th><td data-t="m4b"></td><td data-t="m4c"></td></tr>
+        <tr><th data-t="m5aa"></th><td data-t="m5ab"></td><td data-t="m5ac"></td></tr>
+        <tr><th data-t="m5ba"></th><td data-t="m5bb"></td><td data-t="m5bc"></td></tr>
+        <tr><th data-t="m5ca"></th><td data-t="m5cb"></td><td data-t="m5cc"></td></tr>
+        <tr><th data-t="m5da"></th><td data-t="m5db"></td><td data-t="m5dc"></td></tr>
+        <tr><th data-t="m6a"></th><td data-t="m6b"></td><td data-t="m6c"></td></tr>
+        <tr><th data-t="m7a"></th><td data-t="m7b"></td><td data-t="m7c"></td></tr>
+        <tr><th data-t="m8a"></th><td data-t="m8b"></td><td data-t="m8c"></td></tr>
+        <tr><th data-t="m9a"></th><td data-t="m9b"></td><td data-t="m9c"></td></tr>
       </tbody>
     </table>
   </div>
-  <p>Adding a department is one line &mdash; what it owns, and the one thing it needs. Nothing
-     here is approved: the discussion paper is at version&nbsp;0.2 and the Council has not met.
-     The four strategic dimensions are placeholders until &sect;02&rsquo;s own rows are confirmed.</p>
+  <p data-t="mFoot"></p>
 </section>
 
 <section class="workspace">

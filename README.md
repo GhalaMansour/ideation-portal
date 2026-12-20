@@ -85,24 +85,31 @@ delay"* routed to IT on the word "access", in either language.
 
 ---
 
-## The page is in Arabic, not just the answers
+## English interface, Arabic answers
 
-The portal read Arabic and answered in Arabic, and then surrounded that
-answer with "Send an idea", "The register", "Wrong department? Change
-it." — an English product with understanding bolted on the side.
+These are two decisions, and they are not the same one.
 
-Every word the page says now lives in `lang.js`, 123 keys, both
-languages, and **the default is Arabic**. English is one click away.
+**The interface is English.** That is how the company runs: the
+discussion paper, the register a reviewer works through and the
+screens the Council is shown are all English, and a bilingual reviewer
+switching between an Arabic interface and an English paper is doing
+translation nobody asked for.
 
-Two things are deliberate:
+**The conversation is in whatever the person wrote.** A technician
+types Arabic and is answered in Arabic — the questions, what it heard,
+the one thing it asks for — with the interface around it unchanged.
+No setting to find.
 
-- **An explicit choice outranks a guess.** Detection drives the chrome
-  until somebody presses the toggle, and never again afterwards. A
-  bilingual engineer who set the page to English and then pastes an
-  Arabic quote should not have the interface flip underneath them.
-- **The conversation follows the person regardless.** Pin the chrome to
-  English, write Arabic, and the question still comes back in Arabic.
-  Answering an Arabic sentence in English is never right.
+They were briefly wired together, so typing Arabic into the first box
+turned the whole page over. Understanding somebody's language is not
+the same decision as choosing the product's.
+
+Every word the page says lives in `lang.js` — 284 keys, both
+languages. The Arabic interface stays behind the toggle: it costs
+nothing to keep and it is there if the company ever wants it. On the
+reviewer's screens the reader *is* the interface's audience, so those
+follow the interface rather than whatever a submitter happened to
+type.
 
 Department names stay in English: they are the organisation's own
 names for itself, and a reviewer and a technician saying "Service"

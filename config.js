@@ -10,6 +10,11 @@
    Kept empty on purpose. A production endpoint must be owned by
    JCA, not by an individual: the key, the account and the bill.
 
+   To try it before that exists, run the worker on your own
+   machine and point this at it — see ai-worker/README.md:
+
+       window.DEMO_CONFIG = { aiEndpoint: "http://127.0.0.1:8787" };
+
    No API key goes in this file, or anywhere else in this
    repository. The key lives only in the worker's secrets.
    ============================================================ */

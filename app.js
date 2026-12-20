@@ -297,7 +297,7 @@ function collect() {
    stops being shown to the person it is not for.
    ============================================================ */
 function meter(pct, left) {
-  const cap = E.MAX_TURNS * E.PROBES_PER_TURN;
+  const cap = askCap();
   const done = Math.max(0, cap - left);
   const ar = LANG === 'ar';
   const counted = ar
@@ -409,7 +409,11 @@ async function readTurn() {
        discarded, whatever the model returned. */
     s.engine = 'ai';
     s.ai = ai;
-    s.probes = local.done ? [] : ai.probes.slice(0, E.PROBES_PER_TURN).map(q => ({ key: 'ai', probe: q }));
+    /* The model gets the higher ceiling, because its questions are
+       written from what this person actually said. The rules get
+       one, because theirs are generic. Dropping the rules to one
+       had quietly capped the model at one too. */
+    s.probes = local.done ? [] : ai.probes.slice(0, E.PROBES_PER_TURN_AI).map(q => ({ key: 'ai', probe: q }));
     s.reflection = (typeof ai.reflection === 'string' && ai.reflection.trim()) ? ai.reflection.trim() : '';
     /* The model saying "nothing more to ask" ends it early. The model
        saying "ask more" past the cap does not extend it. */
@@ -609,7 +613,15 @@ function send() {
    ============================================================ */
 
 function answeredCount() { return Object.keys(s.answers).length; }
-function capReached() { return answeredCount() >= E.MAX_TURNS * E.PROBES_PER_TURN; }
+/* One ceiling, asked in one place, so the promise on the screen,
+   the stopping rule and the reviewer's record can never disagree
+   about how many questions this person was going to be asked. */
+function askCap() {
+  return s && s.engine === 'ai'
+    ? E.MAX_TURNS_AI * E.PROBES_PER_TURN_AI
+    : E.MAX_TURNS * E.PROBES_PER_TURN;
+}
+function capReached() { return answeredCount() >= askCap(); }
 
 async function advance() {
   if (capReached()) return decide();
@@ -684,7 +696,7 @@ function renderSubmit() {
      He is told how many questions he has answered, which is the
      number the opening box made a promise about. */
   $('status').textContent = { open: T('stWriting'),
-                              probe: Object.keys(s.answers || {}).length + ' / ' + (E.MAX_TURNS * E.PROBES_PER_TURN),
+                              probe: Object.keys(s.answers || {}).length + ' / ' + askCap(),
                               decide: T('stWhere'), sent: T('stSent') }[s.step];
 
   const stages = [T('step1'), T('step2'), T('step3'), T('step4')];
@@ -871,7 +883,7 @@ function renderSubmit() {
      ================================================== */
   if (s.step === 'probe') {
     const askedCount = Object.keys(s.answers).length;
-    const capLeft = Math.max(0, E.MAX_TURNS * E.PROBES_PER_TURN - askedCount);
+    const capLeft = Math.max(0, askCap() - askedCount);
     const current = s.queue[0];
 
     $('role').textContent = T('probeRole');

@@ -1501,3 +1501,51 @@ a.navlink {
   direction: rtl; unicode-bidi: isolate;
 }
 a.navlink:hover { border-color: #13294b; }
+
+/* ============================================================
+   THE COMPOSER
+   ============================================================
+   The box you type into, on the opening screen and under a
+   question. It is deliberately NOT a .field: a field has a label
+   above it and reads as part of a form, and the whole point of
+   this screen is that it is a conversation.
+   ============================================================ */
+.composer {
+  display: flex;
+  margin: .9rem 0 .25rem;
+  border: 1.5px solid var(--line, #dde5ef);
+  border-radius: 1.1rem;
+  background: #fff;
+  transition: border-color .15s ease;
+}
+.composer:focus-within { border-color: var(--ink, #13294b); }
+.composer textarea,
+.composer input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  background: transparent;
+  padding: .9rem 1.1rem;
+  font: inherit;
+  line-height: 1.75;
+  color: inherit;
+  border-radius: 1.1rem;
+}
+.composer textarea::placeholder,
+.composer input::placeholder { color: #90a0b4; }
+
+/* The reply box under a question is the same object, so it looks
+   the same - one conversation, one place to type in it. */
+label.field.reply { display: block; }
+label.field.reply > span { display: none; }
+label.field.reply input {
+  width: 100%;
+  border: 1.5px solid var(--line, #dde5ef);
+  border-radius: 1.1rem;
+  padding: .9rem 1.1rem;
+  font: inherit;
+  line-height: 1.75;
+  background: #fff;
+}
+label.field.reply input:focus { outline: 0; border-color: var(--ink, #13294b); }

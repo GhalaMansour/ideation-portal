@@ -313,6 +313,17 @@
 
     whatHappened: { en: 'What happened',              ar: 'وش صار' },
 
+    /* The opening. One thing the portal says, then a box - because
+       a chat opens with somebody talking, not with a labelled form
+       and a page of instructions above it. */
+    openSay1:     { en: 'Tell me what goes wrong — the way you would say it to a colleague.',
+                    ar: 'قل لي وش يصير غلط — زي ما تقولها لزميلك.' },
+    openSay2:     { en: 'You choose nothing here: not the department, not the system, not the solution, not how big it is.',
+                    ar: 'ما تختار شي هنا: لا القسم، ولا النظام، ولا الحل، ولا الحجم.' },
+    openSay3:     { en: 'I will ask at most four short questions after this, then stop — whether or not I know everything.',
+                    ar: 'بسألك على الأكثر أربعة أسئلة قصيرة بعدها، وبعدين أوقف — سواء عرفت كل شي أو لا.' },
+    openRole2:    { en: 'In your own words',           ar: 'بكلماتك أنت' },
+
     /* Spoken, not furniture: these are the portal telling a person
        his submission cannot go through, so they go through S(). */
     errTooShort:  { en: 'Write a sentence or two first — what happens, and what goes wrong because of it.',

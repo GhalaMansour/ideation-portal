@@ -762,18 +762,35 @@ function renderSubmit() {
     <p class="nudge"${rtl(ask(s.challenge, 'ask'))}>${esc(ask(s.challenge, 'ask'))}</p>` : '';
 
   /* ================= opening ================= */
+  /* ==================================================
+     THE OPENING IS A CONVERSATION, NOT A FORM
+     ==================================================
+     This screen used to be a card heading, an eyebrow reading
+     "ONE BOX", a panel of instructions, a labelled textarea and a
+     second labelled field for his name - a form, with a chat
+     bolted on after the first submit.
+
+     Now the portal speaks first, in the same bubble it uses for
+     every other turn, and he answers in a composer. Nothing about
+     the screen tells him he is filling something in.
+
+     His name is NOT asked here. It was asked twice: once at a
+     moment when it is only a barrier between a person and the one
+     thing he came to say, and again at the end where it actually
+     matters, because that is where he is deciding to send. Only
+     the second one survives.
+     ================================================== */
   if (s.step === 'open') {
-    $('role').textContent = T('openRole');
+    $('role').textContent = T('openRole2');
     $('heading').textContent = T('openHead');
-    $('form').innerHTML = `
-      <div class="notice"><b>${esc(T('openPick'))}</b>
-        <p>${esc(T('openPickWhy'))}</p>
-        <p class="promise">${esc(T('promiseA'))}<b>${esc(T('promiseB'))}</b>${esc(T('promiseC'))}</p>
-      </div>
-      <label class="field"><span>${esc(T('openField'))}</span>
-        <textarea data-open-text rows="6"${rtl(s.problem)} placeholder="${esc(T('openPlace'))}">${esc(s.problem)}</textarea></label>
-      <label class="field"><span>${esc(T('nameField'))}</span>
-        <input data-submitter type="text" value="${esc(s.submitter)}" placeholder="${esc(T('namePlace'))}"></label>`;
+    $('form').innerHTML =
+      says('', `<p>${esc(S('openSay1'))}</p>
+                <p>${esc(S('openSay2'))}</p>
+                <p class="promise">${esc(S('openSay3'))}</p>`)
+      + `<div class="composer">
+           <textarea data-open-text rows="4" autofocus${rtl(s.problem)}
+             placeholder="${esc(T('openPlace'))}">${esc(s.problem)}</textarea>
+         </div>`;
     act(T('sendIt'), () => { s.turn = 0; readTurn(); }, true);
     return;
   }

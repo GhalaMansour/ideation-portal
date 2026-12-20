@@ -479,6 +479,23 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
      place with no detected turn to go on - a submission refused at
      the door never produced one. Found by walking the live site in
      Arabic and being turned away in English. */
+  /* The opening screen was a form with a chat bolted on after the
+     first submit: a card heading, an eyebrow reading ONE BOX, a
+     panel of instructions, a labelled textarea and a second
+     labelled field for his name. It opens as a conversation now. */
+  const openFrom = app.indexOf("if (s.step === 'open')");
+  const openTo   = app.indexOf("if (s.step === 'probe')");
+  const open     = app.slice(openFrom, openTo);
+  check('the opening is a bubble', /says\(/.test(open), true);
+  check('the opening has a composer', /class="composer"/.test(open), true);
+  check('no instruction panel at the door', /class="notice"/.test(open), false);
+  check('no labelled field at the door', /class="field"/.test(open), false);
+  /* Asked once, at the end, where he is deciding to send - not as a
+     barrier between a person and the one thing he came to say. */
+  check('his name is not asked at the door', /data-submitter/.test(open), false);
+  check('his name is still asked before sending',
+        (app.match(/data-submitter/g) || []).length >= 2, true);
+
   check('refusals are spoken, not furniture', /function failSpoken/.test(app), true);
   check('a refusal reads the box he is looking at', /LANG = langOf\(box\.value\)/.test(app), true);
   for (const k of ['errTooShort', 'errNoName', 'errNoDept']) {

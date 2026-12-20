@@ -463,10 +463,20 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
   check('the chrome starts in English', /let LOCALE = 'en'/.test(lang), true);
   check('an unknown locale falls back to English', /LOCALE = \(v === 'ar' \? 'ar' : 'en'\)/.test(lang), true);
   check('typing does not change the chrome', /setLang\(langOf\(said\), true\)/.test(app), false);
-  check('only the toggle changes it', /langBtn.*setUILang/s.test(app), true);
+  /* There is no toggle at all now: nothing in the page can put the
+     interface into Arabic, which is the point. */
+  check('there is no language toggle', /langBtn|setUILang|id="lang"/.test(app), false);
+  check('the interface language is a constant', /function uiLang\(\) \{ return 'en'; \}/.test(app), true);
 
   console.log('\n--- BUT THE ANSWERS FOLLOW THE PERSON ---');
   check('the reply language is still detected', /setLang\(langOf\(said\)\)/.test(app), true);
+  /* What the portal SAYS inside a bubble has to follow him too, not
+     only the questions: an Arabic question wrapped in "I have read
+     it" and "Right - that is enough to route it" is half a job. */
+  check('the portal speaks his language', /function S\(k\) \{ return window\.I18N \? window\.I18N\.S\(k, LANG\)/.test(app), true);
+  for (const k of ['reflHas', 'doneLine', 'portal', 'you', 'dupShort', 'sentLine']) {
+    check('"' + k + '" follows the submitter', app.includes("S('" + k + "')"), true);
+  }
   check('every slot still has an Arabic question',
         E.SLOTS.every(x => x.probeAr && /[\u0621-\u064A]/.test(x.probeAr)), true);
   check('every challenge still has an Arabic ask',

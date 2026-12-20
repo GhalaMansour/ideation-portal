@@ -104,12 +104,22 @@ They were briefly wired together, so typing Arabic into the first box
 turned the whole page over. Understanding somebody's language is not
 the same decision as choosing the product's.
 
-Every word the page says lives in `lang.js` — 284 keys, both
-languages. The Arabic interface stays behind the toggle: it costs
-nothing to keep and it is there if the company ever wants it. On the
-reviewer's screens the reader *is* the interface's audience, so those
-follow the interface rather than whatever a submitter happened to
-type.
+There is no language toggle. The interface is English, full stop.
+
+The line is **where the bubbles are**: inside a bubble the portal is
+talking to a person and uses his words; outside one it is the product
+labelling itself and uses the product's. So an Arabic submission
+comes back as an Arabic thread — what it heard, the question, the
+count above it, the one thing it asks for — sitting inside an English
+page, under an English heading, with English buttons.
+
+On the reviewer's screens the reader *is* the interface's audience,
+so those read English throughout rather than following whatever a
+submitter happened to type.
+
+Every word lives in `lang.js`: `T()` for the interface, `S()` for the
+portal speaking. A missing key prints as the key rather than falling
+back silently.
 
 Department names stay in English: they are the organisation's own
 names for itself, and a reviewer and a technician saying "Service"

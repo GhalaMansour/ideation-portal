@@ -30,8 +30,13 @@
    around it unchanged. The chrome and the exchange are two different
    things and only one of them is a product decision about language.
 
-   The Arabic chrome stays available behind the toggle. It costs
-   nothing to keep and it is here if the company ever wants it.
+   There is no language toggle. The interface is English, full stop.
+
+   The ar values in here are still live, but only through S() - the
+   handful of strings that are the PORTAL SPEAKING to somebody inside
+   the conversation, which must come out in whatever language he
+   wrote in. Everything reached through T() is interface furniture
+   and renders English. Which keys are which is marked below.
    ============================================================ */
 
 (function () {
@@ -48,7 +53,6 @@
     navHow:       { en: 'How it decides',             ar: 'كيف يقرر' },
     footer:       { en: 'Johnson Controls Arabia · Ideation Portal · concept prototype, not an approved process',
                     ar: 'جونسون كنترولز العربية · بوابة الأفكار · نموذج تجريبي، مو إجراء معتمد' },
-    langToggle:   { en: 'العربية',                     ar: 'English' },
 
     /* ---------- step rail ---------- */
     step1:        { en: 'What goes wrong',            ar: 'وش يصير غلط' },
@@ -402,12 +406,17 @@
 
   let LOCALE = 'en';
 
-  function T(key) {
+  /* T() is the interface: always English.
+     S() is the portal speaking to a person: his language. */
+  function T(key) { return pick(key, 'en'); }
+  function S(key, lang) { return pick(key, lang === 'ar' ? 'ar' : 'en'); }
+
+  function pick(key, which) {
     const row = STR[key];
     /* A missing key is a bug, not a blank: showing the key makes it
        impossible to ship a half-translated screen without noticing. */
     if (!row) return '⟨' + key + '⟩';
-    return row[LOCALE] !== undefined ? row[LOCALE] : row.en;
+    return row[which] !== undefined ? row[which] : row.en;
   }
 
   /* Walk the static HTML. Anything carrying data-t gets its text
@@ -423,6 +432,7 @@
 
   const API = {
     T: T,
+    S: S,
     paintChrome: paintChrome,
     get locale() { return LOCALE; },
     set locale(v) { LOCALE = (v === 'ar' ? 'ar' : 'en'); },

@@ -353,9 +353,10 @@ function dimLine(a) {
 }
 
 function days(n) {
-  if (window.I18N && window.I18N.locale === 'ar') {
-    return n === 1 ? 'يوم' : n === 2 ? 'يومين' : n + ' أيام';
-  }
+  /* Follows the speaker, not a setting: these appear both in the
+     portal's own sentences to a submitter and in the reviewer's
+     columns, and LANG is already correct in each place. */
+  if (LANG === 'ar') return n === 1 ? 'يوم' : n === 2 ? 'يومين' : n + ' أيام';
   return n + (n === 1 ? ' day' : ' days');
 }
 
@@ -496,17 +497,21 @@ let LANG = 'en';
 function rtl(s) { return E.hasArabic(s) ? ' dir="rtl" lang="ar"' : ''; }
 
 function T(k) { return window.I18N ? window.I18N.T(k) : k; }
-function uiLang() { return window.I18N ? window.I18N.locale : 'en'; }
+
+/* S() is the portal SPEAKING to somebody, so it comes out in the
+   language he wrote in. T() is interface furniture - navigation,
+   column headings, buttons, labels - and is always English.
+
+   The line is where the bubbles are: inside a bubble the portal is
+   talking to a person and uses his words; outside one it is the
+   product labelling itself and uses the product's. */
+function S(k) { return window.I18N ? window.I18N.S(k, LANG) : k; }
+function uiLang() { return 'en'; }
 
 /* The submitter's language, for what is said back to him. */
 function setLang(l) { LANG = l; }
 
-/* The interface's language, for everything else. */
-function setUILang(l) {
-  if (!window.I18N) return;
-  window.I18N.locale = l;
-  window.I18N.paintChrome();
-}
+
 
 function decide() {
   const said = saidSoFar(s);
@@ -696,7 +701,7 @@ function renderSubmit() {
            assistant connected. That is a note about our machinery.
            What he needs is one sentence: nothing is merged, and the
            decision is his. -->
-      <p${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${esc(T('dupShort'))}</p>
+      <p${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${esc(S('dupShort'))}</p>
       ${s.similar.map(m => `
         <div class="simrow">
           <!-- The cosine score and the list of overlapping tokens used
@@ -778,7 +783,7 @@ function renderSubmit() {
        what you said is not a chat. */
     const opener = s.problem ? `
       <div class="bubble you"${rtl(s.problem)}>
-        <small>${esc(T('you'))}</small>
+        <small>${esc(S('you'))}</small>
         <p>${esc(s.problem)}</p>
       </div>` : '';
 
@@ -786,17 +791,17 @@ function renderSubmit() {
     const quotes = s.heard && s.heard.length
       ? `<ul class="heard">${s.heard.map(h => `<li><i>${esc(LANG === 'ar' ? h.ar : h.en)}</i><b${rtl(h.quote)}>${esc(h.quote)}</b></li>`).join('')}</ul>`
       : '';
-    const reflText = s.reflection || (s.heard && s.heard.length ? T('reflHas') : T('reflNone'));
+    const reflText = s.reflection || (s.heard && s.heard.length ? S('reflHas') : S('reflNone'));
     const reflection = s.step === 'open' ? '' : `
       <div class="bubble portal reflect"${rtl(reflText)}>
-        <small>${esc(T('portal'))}</small>
+        <small>${esc(S('portal'))}</small>
         <p>${esc(reflText)}</p>
         ${quotes}
       </div>`;
 
     return opener + reflection + s.chat.map(m => `
       <div class="bubble ${m.who}"${rtl(m.text)}>
-        <small>${esc(m.who === 'you' ? T('you') : T('portal'))}</small>
+        <small>${esc(m.who === 'you' ? S('you') : S('portal'))}</small>
         <p>${esc(m.text)}</p>
       </div>`).join('');
   }
@@ -805,7 +810,7 @@ function renderSubmit() {
      has already escaped; `text` is plain and gets escaped here. */
   function says(text, body) {
     return `<div class="bubble portal"${text ? rtl(text) : (LANG === 'ar' ? ' dir="rtl" lang="ar"' : '')}>
-        <small>${esc(T('portal'))}</small>
+        <small>${esc(S('portal'))}</small>
         ${text ? `<p>${esc(text)}</p>` : ''}${body || ''}
       </div>`;
   }
@@ -845,7 +850,7 @@ function renderSubmit() {
     /* --- the one question, and nothing else competing with it --- */
     const question = current ? `
       <div class="bubble portal askrow"${rtl(current.probe)}>
-        <small dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">${esc(T('qLabel'))}<span dir="ltr">${askedCount + 1}</span>${esc(T('qOf'))}<span dir="ltr">${E.MAX_TURNS * E.PROBES_PER_TURN}</span></small>
+        <small dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">${esc(S('qLabel'))}<span dir="ltr">${askedCount + 1}</span>${esc(S('qOf'))}<span dir="ltr">${E.MAX_TURNS * E.PROBES_PER_TURN}</span></small>
         <p class="q">${esc(current.probe)}</p>
         ${current.decides ? `<small class="hint"${rtl(current.decides) || ' dir="ltr"'}>${esc(current.decides)}</small>` : ''}
       </div>
@@ -873,7 +878,7 @@ function renderSubmit() {
          than his to worry about. It is still recorded on the entry,
          where a reviewer comparing routing quality between the two
          actually needs it. */
-      + `<p class="softnote">${esc(T('noRepeat'))}</p>`;
+      + `<p class="softnote">${esc(S('noRepeat'))}</p>`;
 
     /* Enter sends, because this is a conversation and a technician on
        a phone should not have to find a button after every answer. */
@@ -902,7 +907,7 @@ function renderSubmit() {
        answer, rather than replacing the chat. */
     $('form').innerHTML = meter(s.complete, 0)
       + threadSoFar()
-      + says(T('doneLine'))
+      + says(S('doneLine'))
 
       /* ---- WHAT HE ACTUALLY NEEDS, AND NOTHING ELSE ----
          Nine blocks used to stand here. Six of them were ours:
@@ -938,11 +943,11 @@ function renderSubmit() {
              <p>${esc(s.why || T('noDeptWhy'))}</p>
              ${s.rival ? `<small class="rival">${esc(s.rival + T('rivalWas'))}</small>` : ''}</div>
            <div class="end"><small>${esc(T('answerBy').trim())}</small><b dir="ltr">${esc(E.dueDate(today(), s.level))}</b>
-             <p>${esc(T('willAnswer2'))}</p></div>
+             <p>${esc(S('willAnswer2'))}</p></div>
          </div></div>`
 
-      + (similar ? says(T('dupLine')) + `<div class="bubble portal card"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>` + similar + `</div>` : '')
-      + says(T('checkLine'))
+      + (similar ? says(S('dupLine')) + `<div class="bubble portal card"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>` + similar + `</div>` : '')
+      + says(S('checkLine'))
       + `<label class="field"><span>${esc(T('wrongDept'))}</span>
            <select data-dept><option value="">${esc(T('notIdentOpt'))}</option>${E.DEPT_NAMES.map(n => `<option value="${esc(n)}" ${n === s.dept ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
       + `<label class="field"><span>${esc(T('wrongLevel'))}</span>
@@ -966,7 +971,7 @@ function renderSubmit() {
      whole exchange after the fact, which is the difference between
      a conversation and a wizard that forgets you. */
   $('form').innerHTML = threadSoFar()
-    + says(T('sentLine') + s.dept + T('sentLine2'))
+    + says(S('sentLine') + s.dept + S('sentLine2'))
     + `
     <div class="notice success">
       <b>${esc(T('answerBy'))}<span dir="ltr">${esc(s.due)}</span></b>
@@ -1327,8 +1332,6 @@ s = blank();
    Arabic into the first box, setLang points the chrome at Arabic too,
    whatever this button said before. The button is for reading, not
    for deciding what language the person speaks. */
-const langBtn = $('lang');
-if (langBtn) langBtn.onclick = () => { setUILang(uiLang() === 'ar' ? 'en' : 'ar'); render(); };
 
 if (window.I18N) window.I18N.paintChrome();
 render();

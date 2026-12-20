@@ -1,6 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- Asset version: bumped by bump-version.py on every commit that
+     touches a script or the stylesheet. Without it a browser that
+     has been here before keeps serving the old app.js from cache
+     and the deploy silently does nothing - which happened twice
+     while testing this on the live site. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
@@ -9,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Source+Sans+3:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 
@@ -127,10 +132,10 @@
 </section>
 </main>
 
-<script src="config.js"></script>
-<script src="lang.js"></script>
-<script src="engine.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=18"></script>
+<script src="lang.js?v=18"></script>
+<script src="engine.js?v=18"></script>
+<script src="app.js?v=18"></script>
 <script>
 /* Motion layer. Watches the DOM app.js renders and plays entrance
    choreography. Adds no behaviour and never gates state on an

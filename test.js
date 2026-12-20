@@ -289,6 +289,49 @@ check('safety and permits route to Security in English too',
       (E.routeOf('Work permits take two days, and we had two safety incidents from people entering a site without one.').dept || {}).name,
       'Security');
 
+/* ------------------------------------------------------------
+   The conversation.
+   ------------------------------------------------------------
+   It asked two questions at a time on a page of fields. Walking
+   it as the technician showed the cost: nine blocks at once
+   before anything said it had understood him. These guard the
+   redesign — one question at a time, heard before criticised,
+   and the cap counted in questions rather than turns.
+   ------------------------------------------------------------ */
+console.log('\nTHE CONVERSATION');
+
+/* It quotes the person's OWN word back. A paraphrase from a rules
+   engine would be fluent and sometimes wrong, which is worse. */
+const heardEn = E.heardIn('Technicians phone the office before they travel. About once a week the answer is wrong and we lose a whole day. Forty technicians, and the list is in SAP.');
+check('it hears a rate', (heardEn.find(h => h.key === 'rate') || {}).quote, 'a week');
+check('it hears a figure', (heardEn.find(h => h.key === 'size') || {}).quote, 'Forty');
+check('it hears the system', (heardEn.find(h => h.key === 'system') || {}).quote, 'SAP');
+
+const heardAr = E.heardIn('\u0645\u0631\u0629 \u0641\u064a \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0627\u0644\u062c\u0648\u0627\u0628 \u064a\u0637\u0644\u0639 \u063a\u0644\u0637 \u0641\u0623\u0636\u064a\u0639 \u064a\u0648\u0645. \u0625\u062d\u0646\u0627 \u0623\u0631\u0628\u0639\u064a\u0646 \u0641\u0646\u064a \u0648\u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0641\u064a \u0633\u0627\u0628.');
+/* The rules matched an English shadow, so what is quoted back must
+   still be the Arabic the person actually typed. */
+check('Arabic is quoted back in Arabic, not in its shadow',
+      heardAr.every(h => /[\u0621-\u064A]/.test(h.quote)), true);
+check('it hears the Arabic figure', (heardAr.find(h => h.key === 'size') || {}).quote, '\u0623\u0631\u0628\u0639\u064a\u0646');
+check('it hears the Arabic system', (heardAr.find(h => h.key === 'system') || {}).quote, '\u0633\u0627\u0628');
+check('a description with nothing concrete is heard as nothing',
+      E.heardIn('things are slow and it is annoying').length, 0);
+
+/* A rate is a measurement. Without this, the portal told somebody
+   "every word here is a judgement and none of it is a measurement"
+   immediately after they answered "a full day every week". */
+check('a judgement with no number IS challenged',
+      (E.challengeFor('It wastes a lot of time and is always painful', []) || {}).id, 'unmeasured');
+check('a judgement with a RATE is not',
+      (E.challengeFor('It wastes a lot of time, a whole day every week', []) || {}).id, undefined);
+check('same in Arabic',
+      (E.challengeFor('\u0623\u0636\u064a\u0639 \u0648\u0642\u062a \u0643\u062b\u064a\u0631 \u0639\u0644\u0649 \u0637\u0644\u0639\u0627\u062a \u0644\u0644\u0645\u0648\u0627\u0642\u0639 \u0645\u0627 \u0644\u0647\u0627 \u062f\u0627\u0639\u064a\u060c \u0648\u0623\u0636\u064a\u0639 \u064a\u0648\u0645 \u0643\u0627\u0645\u0644 \u0643\u0644 \u0623\u0633\u0628\u0648\u0639 \u0648\u0627\u0644\u0639\u0645\u064a\u0644 \u064a\u0646\u062a\u0638\u0631 \u0632\u064a\u0627\u0631\u0629 \u062b\u0627\u0646\u064a\u0629', []) || {}).id, undefined);
+
+/* The promise in the opening box is "at most four short questions".
+   Counting turns instead of questions would let one turn carrying
+   two questions quietly spend two of his four. */
+check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
+
 /* ------------------------------------------------------------ */
 console.log('\n' + (fail ? '\u2716 ' + fail + ' FAILED, ' + pass + ' passed\n' : '\u2714 all ' + pass + ' passed\n'));
 if (fail) { console.log(bad.join('\n\n') + '\n'); process.exit(1); }

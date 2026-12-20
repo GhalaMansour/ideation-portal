@@ -222,7 +222,8 @@ let filterDept = '', filterStatus = '', sortBy = 'value';
 function blank() {
   return { id: '', date: today(), submitter: '', problem: '', answers: {},
            turn: 0, transcript: [], shownChallenges: [], challenge: null,
-           probes: [], complete: 0, conceded: [], engine: '', similarHow: 'words',
+           probes: [], queue: [], asked: 0, chat: [], heard: [], reflection: '',
+           complete: 0, conceded: [], engine: '', similarHow: 'words',
            dept: '', level: '', why: '', whyLevel: '', align: null, owner: null,
            similar: [], relation: null, score: null,
            step: 'open', thinking: false };
@@ -261,7 +262,31 @@ function collect() {
   const l = document.querySelector('[data-level]'); if (l) s.level = l.value;
 }
 
+
+/* The meter, the duplicate card and the relation question sit INSIDE
+   the conversation, so they follow the person's language. Navigation,
+   headings and the reviewer's screens stay English until the whole
+   page is localised — a named next step, not a claim. */
+function meterAr(pct, left) {
+  /* Arabic counts in three, not two: one takes the singular with no
+     numeral, two takes the dual with no numeral (سؤالين, never
+     "2 سؤالين"), three and up take the numeral with a plural.
+     Pluralising it the English way printed "على الأكثر 2 سؤالين",
+     which reads the way "at most 2 two-questions" reads in English. */
+  const counted = left === 1 ? 'سؤال واحد'
+                : left === 2 ? 'سؤالين'
+                : left + ' أسئلة';
+  const tail = left > 0
+    ? 'على الأكثر ' + counted + ' بعد هذا.'
+    : 'ما راح يسألك شي ثاني.';
+  return `<div class="meter" dir="rtl" lang="ar" role="img" aria-label="${pct}%">
+      <div class="meterbar"><span style="width:${Math.min(100, pct)}%"></span></div>
+      <div class="meterrow"><b dir="ltr">${pct}%</b> مما يحتاجه المراجع
+        <span>${tail}</span></div>
+    </div>`;
+}
 function meter(pct, left) {
+  if (LANG === 'ar') return meterAr(pct, left);
   return `<div class="meter" role="img" aria-label="${pct}% of what a reviewer needs">
       <div class="meterbar"><span style="width:${Math.min(100, pct)}%"></span></div>
       <div class="meterrow"><b>${pct}%</b> of what a reviewer needs
@@ -333,6 +358,7 @@ async function readTurn() {
     s.engine = 'ai';
     s.ai = ai;
     s.probes = local.done ? [] : ai.probes.slice(0, E.PROBES_PER_TURN).map(q => ({ key: 'ai', probe: q }));
+    s.reflection = (typeof ai.reflection === 'string' && ai.reflection.trim()) ? ai.reflection.trim() : '';
     /* The model saying "nothing more to ask" ends it early. The model
        saying "ask more" past the cap does not extend it. */
     if (!s.probes.length) local.done = true;
@@ -341,6 +367,17 @@ async function readTurn() {
     s.ai = null;
     s.probes = local.probes.map(p => ({ key: p.key, probe: ask(p, 'probe'), decides: ask(p, 'decides') }));
   }
+
+  /* One at a time. The engine still hands over a turn's worth; the
+     page asks them singly and re-reads after each answer, so a second
+     question that the first answer has already covered is dropped
+     rather than asked. */
+  s.queue = s.probes.slice();
+
+  /* Said back before anything is asked. The quotes are the person's
+     own words, so a wrong reading is visible at a glance instead of
+     hidden inside a fluent paraphrase. */
+  if (!s.chat.length) s.heard = E.heardIn(s.problem);
 
   const ch = E.challengeFor(said, s.shownChallenges);
   s.challenge = ch;
@@ -436,10 +473,90 @@ function send() {
   render();
 }
 
+/* ============================================================
+   One answer at a time
+   ============================================================
+   The cap is counted in QUESTIONS ASKED, not in turns, because
+   that is the promise the opening box makes: "at most four short
+   questions". Counting turns would let a turn carrying two
+   questions quietly spend two of his four.
+
+   After every answer it re-reads everything. A question the last
+   answer has already covered is dropped instead of asked, which
+   is the whole reason for asking singly: a page of fields cannot
+   do that, and asking something already answered is the surest
+   way to make somebody stop.
+   ============================================================ */
+
+function answeredCount() { return Object.keys(s.answers).length; }
+function capReached() { return answeredCount() >= E.MAX_TURNS * E.PROBES_PER_TURN; }
+
+async function advance() {
+  if (capReached()) return decide();
+  /* The turn number is DERIVED from how many questions have been
+     answered, not incremented per exchange. The engine's cap is in
+     turns; the promise on the opening box is in questions. Deriving
+     it keeps both true at once, and lets the page re-read after
+     every single answer without burning through the cap twice as
+     fast. */
+  s.turn = Math.floor(answeredCount() / E.PROBES_PER_TURN);
+  await readTurn();
+  /* Never ask again what has already been asked. The offline rules
+     will not repeat a filled slot, but a model might. */
+  const asked = new Set(s.chat.filter(m => m.who === 'portal').map(m => m.text));
+  s.queue = (s.queue || []).filter(q => !asked.has(q.probe));
+  if (!s.queue.length && s.step === 'probe') return decide();
+  render();
+}
+
+function answerOne() {
+  collect();
+  const current = s.queue[0];
+  if (!current) return decide();
+  const given = (s.answers[current.probe] || '').trim();
+  /* A blank answer is a deliberate answer and is recorded as one.
+     It is not a reason to ask again. */
+  if (!given) return skipOne();
+
+  s.chat.push({ who: 'portal', text: current.probe });
+  s.chat.push({ who: 'you', text: given });
+  s.queue.shift();
+
+  if (capReached()) return decide();
+  /* Re-read after EVERY answer, not only when the queue empties.
+     Leaving it until the queue emptied was the whole bug: the second
+     question, the completeness figure and the criticism were all
+     computed before the first answer existed, so the portal told
+     somebody "every word here is a judgement and none of it is a
+     measurement" in the same breath as showing their answer of
+     "a full day every week" above it. Asking one at a time is
+     pointless if nothing is re-read in between. */
+  advance();
+}
+
+function skipOne() {
+  collect();
+  const current = s.queue[0];
+  if (!current) return decide();
+  delete s.answers[current.probe];
+  s.conceded = (s.conceded || []).concat(current.key);
+  s.chat.push({ who: 'portal', text: current.probe });
+  s.chat.push({ who: 'you', text: LANG === 'ar' ? '(\u062a\u062e\u0637\u0651\u0627\u0647)' : '(skipped)' });
+  s.queue.shift();
+
+  if (s.queue.length) return render();
+  /* Skipping everything on offer ends it. Re-reading would hand back
+     the same unanswered questions and the conversation would not
+     move — the pattern abandonment concentrates around. */
+  if (!Object.keys(s.answers).length && s.turn >= 1) return decide();
+  advance();
+}
+
 function renderSubmit() {
   const left = Math.max(0, (E.MAX_TURNS - s.turn)) * E.PROBES_PER_TURN;
 
   $('rid').textContent = s.id ? s.id + ' · sent' : 'Nothing submitted yet';
+  $('rtitle').setAttribute('dir', E.hasArabic(s.problem) ? 'rtl' : 'ltr');
   $('rtitle').textContent = s.problem ? s.problem.slice(0, 70) + (s.problem.length > 70 ? '…' : '') : 'Tell us what goes wrong';
   $('status').textContent = { open: 'Writing', probe: 'Turn ' + s.turn, decide: 'Where it goes', sent: 'Sent' }[s.step];
 
@@ -467,23 +584,30 @@ function renderSubmit() {
   /* ---- similar ideas, chapter two ---- */
   const similar = s.similar.length ? `
     <div class="notice similar">
-      <b>Somebody may have been here before.</b>
-      <p>${s.similarHow === 'meaning'
+      <b${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${LANG === 'ar' ? '\u064a\u0645\u0643\u0646 \u0623\u062d\u062f \u0633\u0628\u0642\u0643 \u0644\u0647\u0630\u0627.' : 'Somebody may have been here before.'}</b>
+      <p${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${LANG === 'ar'
+          ? (s.similarHow === 'meaning'
+              ? '\u0644\u0642\u064a\u062a\u0647\u0627 \u0628\u0645\u0642\u0627\u0631\u0646\u0629 <b>\u0627\u0644\u0645\u0639\u0646\u0649</b>\u060c \u0645\u0648 \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u2014 \u0641\u0645\u0634\u0643\u0644\u0629 \u0645\u0648\u0635\u0648\u0641\u0629 \u0628\u0637\u0631\u064a\u0642\u0629 \u062b\u0627\u0646\u064a\u0629 \u062a\u0644\u0627\u0642\u064a \u062a\u0648\u0623\u0645\u0647\u0627.'
+              : '\u0644\u0642\u064a\u062a\u0647\u0627 \u0628\u0645\u0642\u0627\u0631\u0646\u0629 <b>\u0643\u0644\u0645\u0627\u062a\u0643</b> \u0645\u0639 \u0643\u0644 \u0641\u0643\u0631\u0629 \u0645\u0631\u0633\u0644\u0629 \u0642\u0628\u0644. \u0634\u062e\u0635\u0627\u0646 \u064a\u0648\u0635\u0641\u0627\u0646 \u0646\u0641\u0633 \u0627\u0644\u0645\u0634\u0643\u0644\u0629 \u0628\u0643\u0644\u0645\u0627\u062a \u0645\u062e\u062a\u0644\u0641\u0629 \u0645\u0627 \u064a\u0644\u062a\u0642\u064a\u0627\u0646 \u0643\u0630\u0627 \u2014 \u0630\u0627\u0643 \u064a\u062d\u062a\u0627\u062c \u0627\u0644\u0628\u062d\u062b \u0628\u0627\u0644\u0645\u0639\u0646\u0649.')
+            + ' \u0645\u0627 \u064a\u0646\u062f\u0645\u062c \u0634\u064a \u2014 \u0623\u0646\u062a \u062a\u0642\u0631\u0631\u060c \u0648\u0627\u0644\u0645\u0631\u0627\u062c\u0639 \u064a\u0642\u0631\u0631 \u0645\u0631\u0629 \u062b\u0627\u0646\u064a\u0629 \u0628\u0639\u062f\u064a\u0646.'
+          : (s.similarHow === 'meaning'
           ? 'Found by comparing <b>what these ideas mean</b>, not the words they use &mdash; so a problem described differently still meets its twin.'
-          : 'Found by comparing <b>the words you used</b> against every idea already submitted. Two people describing one problem in different vocabulary will not meet this way; that needs the meaning search, which runs when the assistant is connected.'}
-         Nothing is merged &mdash; you decide, and a reviewer decides again later.</p>
+          : 'Found by comparing <b>the words you used</b> against every idea already submitted. Two people describing one problem in different vocabulary will not meet this way; that needs the meaning search, which runs when the assistant is connected.')
+            + ' Nothing is merged &mdash; you decide, and a reviewer decides again later.'}</p>
       ${s.similar.map(m => `
         <div class="simrow">
           <div class="simtop"><b>${esc(m.id)}</b> ${statusTag(m.status)}<span>${esc(m.dept)}</span><i>${m.score}% alike</i></div>
           <p${rtl(m.problem)}>${esc(m.problem.slice(0, 190))}${m.problem.length > 190 ? '…' : ''}</p>
-          <small>${s.similarHow === 'meaning' ? 'Also shares' : 'Shared words'}: ${m.shared.length ? m.shared.map(w => `<code>${esc(w)}</code>`).join(' ') : '<i>no words in common at all</i>'}</small>
+          <small${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${LANG === 'ar'
+              ? (s.similarHow === 'meaning' ? '\u062a\u0634\u062a\u0631\u0643 \u0643\u0645\u0627\u0646 \u0641\u064a' : '\u0643\u0644\u0645\u0627\u062a \u0645\u0634\u062a\u0631\u0643\u0629')
+              : (s.similarHow === 'meaning' ? 'Also shares' : 'Shared words')}: ${m.shared.length ? m.shared.map(w => `<code>${esc(w)}</code>`).join(' ') : '<i>no words in common at all</i>'}</small>
         </div>`).join('')}
-      <label class="field inline"><span>Is yours the same thing?</span>
+      <label class="field inline"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}><span>${LANG === 'ar' ? '\u0647\u0644 \u0641\u0643\u0631\u062a\u0643 \u0646\u0641\u0633 \u0627\u0644\u0634\u064a\u061f' : 'Is yours the same thing?'}</span>
         <select data-relation>
-          <option value="">Not sure — let a reviewer decide</option>
-          <option value="same" ${s.relation === 'same' ? 'selected' : ''}>Yes, the same problem</option>
-          <option value="builds-on" ${s.relation === 'builds-on' ? 'selected' : ''}>Related, but mine adds something</option>
-          <option value="different" ${s.relation === 'different' ? 'selected' : ''}>No, different problem</option>
+          <option value="">${LANG === 'ar' ? '\u0645\u0648 \u0645\u062a\u0623\u0643\u062f \u2014 \u062e\u0644\u0651\u064a \u0627\u0644\u0645\u0631\u0627\u062c\u0639 \u064a\u0642\u0631\u0631' : 'Not sure \u2014 let a reviewer decide'}</option>
+          <option value="same" ${s.relation === 'same' ? 'selected' : ''}>${LANG === 'ar' ? '\u0646\u0639\u0645\u060c \u0646\u0641\u0633 \u0627\u0644\u0645\u0634\u0643\u0644\u0629' : 'Yes, the same problem'}</option>
+          <option value="builds-on" ${s.relation === 'builds-on' ? 'selected' : ''}>${LANG === 'ar' ? '\u0642\u0631\u064a\u0628\u0629\u060c \u0628\u0633 \u0641\u0643\u0631\u062a\u064a \u062a\u0636\u064a\u0641 \u0634\u064a' : 'Related, but mine adds something'}</option>
+          <option value="different" ${s.relation === 'different' ? 'selected' : ''}>${LANG === 'ar' ? '\u0644\u0627\u060c \u0645\u0634\u0643\u0644\u0629 \u0645\u062e\u062a\u0644\u0641\u0629' : 'No, different problem'}</option>
         </select></label>
     </div>` : '';
 
@@ -493,7 +617,7 @@ function renderSubmit() {
       <b${rtl(ask(s.challenge, 'line'))}>${esc(ask(s.challenge, 'line'))}</b>
       <p${rtl(ask(s.challenge, 'why'))}>${esc(ask(s.challenge, 'why'))}</p>
       <p class="ask"${rtl(ask(s.challenge, 'ask'))}>${esc(ask(s.challenge, 'ask'))}</p>
-      <small>You can ignore this and send it anyway.</small>
+      <small${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${LANG === 'ar' ? '\u062a\u0642\u062f\u0631 \u062a\u062a\u062c\u0627\u0647\u0644 \u0647\u0630\u0627 \u0648\u062a\u0631\u0633\u0644\u0647\u0627 \u0632\u064a \u0645\u0627 \u0647\u064a.' : 'You can ignore this and send it anyway.'}</small>
     </div>` : '';
 
   /* ================= opening ================= */
@@ -513,20 +637,88 @@ function renderSubmit() {
     return;
   }
 
-  /* ================= probing ================= */
+  /* ================= the conversation =================
+     It was a form that asked two questions at a time, and walking it
+     as the technician showed what that costs: he presses send and
+     gets nine blocks at once — a progress bar, a criticism, two
+     duplicate cards, a relation dropdown, two labelled questions and
+     two notices — before anything has said it understood him.
+
+     The conversational-survey work is consistent on both halves of
+     the fix: one question at a time gets better answers than a page
+     of fields (48% vs 29% completion; 54% vs 24.2% where the
+     questions are open-ended), and abandonment concentrates in the
+     first turns and after a turn that did not move. So: a real
+     exchange, but a bounded one, with the cap and the progress in
+     plain sight the whole way.
+
+     What actually changed, in order:
+       1. it says what it heard, in the person's own words, first
+       2. then one question, and it waits
+       3. the criticism and the duplicates come after that, not before
+       4. the cap, the meter and the escape hatch are unchanged
+     ================================================== */
   if (s.step === 'probe') {
-    $('role').textContent = 'A FEW THINGS BACK';
-    $('heading').textContent = s.probes.length === 1 ? 'One thing it still needs' : 'Two things it still needs';
-    $('form').innerHTML = meter(s.complete, Math.max(0, left - s.probes.length))
-      + challenge + similar + transcript
-      + `<div class="notice"><b>Only what is missing.</b><p>${engineTag(s.engine)} It read everything you have written so far, so nothing you have already said is asked again.</p></div>`
-      + s.probes.map((p, i) => `
-        <label class="field"${rtl(p.probe)}><span>${i + 1}. ${esc(p.probe)}</span>
-          ${p.decides ? `<small class="hint"${rtl(p.decides) || ' dir="ltr"'}>${esc(p.decides)}</small>` : ''}
-          <input data-probe="${esc(p.probe)}" type="text" value="${esc(s.answers[p.probe] || '')}"></label>`).join('')
-      + `<div class="notice"><b>Answer what you can.</b><p>A blank answer is recorded as blank, and ${esc(s.dept || 'the department')} can ask again. You will not be stopped from sending.</p></div>`;
-    act('Answer and continue', () => { s.turn++; readTurn(); }, true);
-    act('That is enough — send it now', () => { decide(); }, false, true);
+    const askedCount = Object.keys(s.answers).length;
+    const capLeft = Math.max(0, E.MAX_TURNS * E.PROBES_PER_TURN - askedCount);
+    const current = s.queue[0];
+
+    $('role').textContent = 'IN YOUR OWN WORDS';
+    $('heading').textContent = LANG === 'ar' ? '\u0637\u064a\u0628\u060c \u0641\u0647\u0645\u062a' : 'Right \u2014 here is what I heard';
+
+    /* --- the thread so far: his words, its words, alternating --- */
+    const thread = s.chat.map(m => `
+      <div class="bubble ${m.who}"${rtl(m.text)}>
+        <small>${m.who === 'you' ? (LANG === 'ar' ? '\u0623\u0646\u062a' : 'You') : (LANG === 'ar' ? '\u0627\u0644\u0628\u0648\u0627\u0628\u0629' : 'Portal')}</small>
+        <p>${esc(m.text)}</p>
+      </div>`).join('');
+
+    /* --- what it heard, quoted --- */
+    const heard = s.reflection
+      ? `<div class="bubble portal reflect"${rtl(s.reflection)}>
+           <small>${LANG === 'ar' ? '\u0627\u0644\u0628\u0648\u0627\u0628\u0629' : 'Portal'}</small>
+           <p>${esc(s.reflection)}</p>
+           ${s.heard.length ? `<ul class="heard">${s.heard.map(h => `<li><i>${esc(LANG === 'ar' ? h.ar : h.en)}</i><b${rtl(h.quote)}>${esc(h.quote)}</b></li>`).join('')}</ul>` : ''}
+         </div>`
+      : `<div class="bubble portal reflect"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>
+           <small>${LANG === 'ar' ? '\u0627\u0644\u0628\u0648\u0627\u0628\u0629' : 'Portal'}</small>
+           <p>${s.heard.length
+                ? (LANG === 'ar'
+                    ? '\u0642\u0631\u0623\u062a \u0643\u0644\u0627\u0645\u0643. \u0647\u0630\u064a \u0627\u0644\u0644\u064a \u0627\u0644\u062a\u0642\u0637\u062a\u0647\u0627 \u0645\u0646\u0647 \u2014 \u0644\u0648 \u0641\u064a\u0647 \u0634\u064a \u063a\u0644\u0637\u060c \u0635\u062d\u0651\u062d\u0647 \u0641\u064a \u0631\u062f\u0651\u0643 \u0627\u0644\u062c\u0627\u064a.'
+                    : 'I have read it. Here is what I picked out \u2014 correct me in your next answer if any of it is wrong.')
+                : (LANG === 'ar'
+                    ? '\u0642\u0631\u0623\u062a \u0643\u0644\u0627\u0645\u0643\u060c \u0644\u0643\u0646 \u0645\u0627 \u0627\u0644\u062a\u0642\u0637\u062a \u0645\u0646\u0647 \u0631\u0642\u0645 \u0648\u0644\u0627 \u0646\u0638\u0627\u0645 \u0648\u0644\u0627 \u062a\u0643\u0631\u0627\u0631. \u0647\u0630\u0627 \u0645\u0648 \u0631\u0641\u0636 \u2014 \u0628\u0633 \u064a\u0639\u0646\u064a \u0627\u0644\u0633\u0624\u0627\u0644 \u0627\u0644\u062c\u0627\u064a \u064a\u0647\u0645.'
+                    : 'I have read it, but I did not pick up a figure, a system or a rate. That is not a rejection \u2014 it means the next answer matters.')}</p>
+           ${s.heard.length ? `<ul class="heard">${s.heard.map(h => `<li><i>${esc(LANG === 'ar' ? h.ar : h.en)}</i><b${rtl(h.quote)}>${esc(h.quote)}</b></li>`).join('')}</ul>` : ''}
+         </div>`;
+
+    /* --- the one question, and nothing else competing with it --- */
+    const question = current ? `
+      <div class="bubble portal askrow"${rtl(current.probe)}>
+        <small>${LANG === 'ar' ? '\u0633\u0624\u0627\u0644 ' : 'Question '}${askedCount + 1}${LANG === 'ar' ? '' : ' of at most ' + (E.MAX_TURNS * E.PROBES_PER_TURN)}</small>
+        <p class="q">${esc(current.probe)}</p>
+        ${current.decides ? `<small class="hint"${rtl(current.decides) || ' dir="ltr"'}>${esc(current.decides)}</small>` : ''}
+      </div>
+      <label class="field reply"${rtl(current.probe)}>
+        <input data-probe="${esc(current.probe)}" type="text" autofocus
+               value="${esc(s.answers[current.probe] || '')}"
+               placeholder="${LANG === 'ar' ? '\u0627\u0643\u062a\u0628 \u0631\u062f\u0651\u0643\u060c \u0623\u0648 \u0627\u062a\u0631\u0643\u0647 \u0641\u0627\u0636\u064a' : 'Type your answer, or leave it blank'}"></label>` : '';
+
+    /* --- the criticism and the duplicates, AFTER he has been heard --- */
+    $('form').innerHTML = meter(s.complete, capLeft)
+      + heard + thread + challenge + similar + question
+      + `<p class="softnote">${engineTag(s.engine)} ${LANG === 'ar'
+            ? '\u0645\u0627 \u064a\u0633\u0623\u0644\u0643 \u0639\u0646 \u0634\u064a \u0642\u0644\u062a\u0647 \u0623\u0635\u0644\u0627\u064b\u060c \u0648\u0627\u0644\u062c\u0648\u0627\u0628 \u0627\u0644\u0641\u0627\u0636\u064a \u0645\u0642\u0628\u0648\u0644 \u2014 \u0645\u0627 \u0631\u0627\u062d \u064a\u0648\u0642\u0641\u0643.'
+            : 'It will not ask about anything you have already said, and a blank answer is fine \u2014 it will not stop you sending.'}</p>`;
+
+    /* Enter sends, because this is a conversation and a technician on
+       a phone should not have to find a button after every answer. */
+    const box = document.querySelector('[data-probe]');
+    if (box) box.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); answerOne(); } };
+
+    act(LANG === 'ar' ? '\u0623\u0631\u0633\u0644' : 'Answer', () => answerOne(), true);
+    act(LANG === 'ar' ? '\u062a\u062e\u0637\u0651 \u0647\u0630\u0627 \u0627\u0644\u0633\u0624\u0627\u0644' : 'Skip this one', () => skipOne(), false, true);
+    act(LANG === 'ar' ? '\u0643\u0641\u0627\u064a\u0629 \u2014 \u0623\u0631\u0633\u0644\u0647\u0627 \u0627\u0644\u062d\u064a\u0646' : 'That is enough \u2014 send it now', () => decide(), false, true);
     return;
   }
 

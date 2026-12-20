@@ -85,10 +85,38 @@ delay"* routed to IT on the word "access", in either language.
 
 ---
 
-## Chapter one — it asks, and then it stops
+## Chapter one — it asks, one thing at a time, and then it stops
 
-One box. Then **at most two turns of at most two questions**: four in the worst
-case, often none.
+It was a page of fields that asked two questions at once. Walking it as the
+technician rather than as its author showed what that costs: he presses send
+and gets **nine blocks at the same time** — a progress bar, a criticism, two
+duplicate cards, a relation dropdown, two labelled questions and two notices —
+on a phone, before anything has said it understood him.
+
+The research is consistent on both halves of the fix. A conversation gets
+better answers than a form: **48% vs 29%** completion in a randomised
+experiment, **54% vs 24.2%** where the questions are open-ended, with fewer
+skipped questions, less straightlining and more differentiated answers. But
+abandonment concentrates in the **first turns and after a turn that did not
+move**. So: a real exchange, bounded, with the cap and the progress in sight
+the whole way.
+
+In order:
+
+1. **It says what it heard, first.** Before any question and before any
+   criticism, in the person's own words — quoted, not paraphrased. A rules
+   engine writing a fluent summary would be fluent and sometimes wrong, and
+   being told "so your problem is X" when X is not your problem is the moment
+   you stop trusting it. Quoting is checkable: he can see at a glance that it
+   picked up `forty`, `كل أسبوع` and `ساب`, or that it did not.
+2. **Then one question, and it waits.** Enter sends, because a technician on a
+   phone should not hunt for a button after every answer.
+3. **It re-reads after every single answer**, so a question the last answer
+   already covered is dropped instead of asked.
+4. **Then the criticism and the duplicates**, once he has been heard.
+5. The cap, the meter and the escape hatch are unchanged.
+
+One box. Then **at most four questions**: four in the worst case, often none.
 
 Eight things make an idea reviewable. Each carries a weight — how much its
 absence would change a decision — and they sum to 100:
@@ -108,7 +136,10 @@ Each turn it re-reads **everything said so far**, scores it, and asks for the
 heaviest thing still missing. Asking for the heaviest gap first is how
 task-oriented dialogue systems choose a next question.
 
-**It stops at 78%, or after two turns, whichever is first.** That is the
+**It stops at 78%, or after four questions, whichever is first.** The cap is
+counted in questions asked, not in turns, because that is the promise the
+opening box makes — counting turns would let one turn carrying two questions
+quietly spend two of his four. That is the
 published heuristic from LLM interview systems — end on a slot-fill rate or a
 turn cap — and it is deliberately kept out of the model's hands. A model asked
 whether it has heard enough will keep going. The cap is enforced in the page
@@ -261,7 +292,7 @@ attribution the paper refuses, made visible before anyone acts on it.
 |---|---|
 | `engine.js` | all the thinking, no DOM. Slots, stopping rule, challenges, routing, levels, alignment, similarity, scoring, owner-from-history |
 | `app.js` | five screens and the register |
-| `test.js` | 69 checks, 24 of them Arabic. `node test.js` |
+| `test.js` | 80 checks. `node test.js` |
 | `index.html` · `style.css` | the page |
 | `ai-worker/` | Cloudflare Worker. `POST /turn` writes the questions and the routing (needs the Anthropic key); `POST /similar` compares ideas by meaning (needs only the Workers AI binding, no key) |
 

@@ -1349,3 +1349,65 @@ textarea[dir="rtl"] { line-height: 1.85; }
 /* An English fragment left inside a right-to-left block keeps its own
    direction, so its full stop does not jump to the front of the line. */
 [dir="rtl"] [dir="ltr"] { direction: ltr; text-align: left; }
+
+/* ── The conversation ──────────────────────────────────────────────────
+   It was a page of fields. Walking it as the technician showed the
+   cost: nine blocks at once before anything said it had understood.
+   One question at a time, and the thread above it so he can see what
+   he has already told it without scrolling back through notices. */
+.bubble {
+  max-width: 92%;
+  margin: 0 0 .7rem;
+  padding: .85rem 1.05rem;
+  border-radius: 14px;
+  line-height: 1.65;
+}
+.bubble small {
+  display: block;
+  font-size: .68rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  opacity: .62;
+  margin-bottom: .3rem;
+}
+.bubble p { margin: 0; }
+.bubble.portal {
+  background: var(--tint, #f1f5fa);
+  border: 1px solid rgba(20, 45, 85, .09);
+  border-bottom-left-radius: 4px;
+}
+.bubble.you {
+  background: #16365f;
+  color: #fff;
+  margin-left: auto;
+  border-bottom-right-radius: 4px;
+}
+.bubble.you small { opacity: .72; }
+[dir="rtl"].bubble.you { margin-left: 0; margin-right: auto; border-bottom-right-radius: 14px; border-bottom-left-radius: 4px; }
+[dir="rtl"].bubble.portal { border-bottom-left-radius: 14px; border-bottom-right-radius: 4px; }
+
+/* What it heard, in his own words. Quoting beats paraphrasing: a
+   fluent summary that is wrong is worse than no summary at all. */
+.bubble.reflect { background: #eef6ef; border-color: rgba(30, 90, 50, .16); }
+ul.heard { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; gap: .3rem; }
+ul.heard li {
+  display: flex; align-items: baseline; gap: .6rem;
+  font-size: .85rem; padding: .3rem .1rem;
+  border-top: 1px solid rgba(30, 90, 50, .12);
+}
+ul.heard i { font-style: normal; opacity: .66; min-width: 7.5rem; }
+ul.heard b { font-weight: 600; }
+
+/* The question carries the weight on the screen. Nothing competes. */
+.bubble.askrow { background: #fff; border: 2px solid #16365f; }
+.bubble.askrow .q { font-size: 1.12rem; font-weight: 600; line-height: 1.55; }
+.bubble.askrow .hint { display: block; margin-top: .45rem; opacity: .7; text-transform: none; letter-spacing: 0; }
+.field.reply { margin-top: -.25rem; }
+.field.reply input { font-size: 1rem; padding: .75rem .9rem; }
+p.softnote { font-size: .82rem; opacity: .7; margin: .9rem 0 0; }
+
+@media (max-width: 520px) {
+  .bubble { max-width: 100%; }
+  ul.heard li { flex-direction: column; gap: .1rem; }
+  ul.heard i { min-width: 0; font-size: .78rem; }
+}

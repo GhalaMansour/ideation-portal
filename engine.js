@@ -186,6 +186,12 @@ const AR = {
 
   /* --- rate ----------------------------------------------------- */
   'يوميا':'daily every day','كل يوم':'daily every day','اسبوعيا':'weekly every week',
+  /* Rate is said as a phrase in Arabic far more often than as one
+     word, so the pair lookup needs the phrases themselves. */
+  'كل اسبوع':'weekly every week','كل شهر':'monthly every month','كل سنه':'annually',
+  'كل ورديه':'every shift','كل زياره':'every visit','كل ساعه':'hourly',
+  'في اسبوع':'a week','في يوم':'a day','في شهر':'a month','في سنه':'a year',
+  'نهايه شهر':'month-end','بدايه شهر':'month start',
   'شهريا':'monthly every month','سنويا':'annually','دايما':'always constantly',
   'دائما':'always constantly','باستمرار':'constantly','كل مره':'every time',
   'احيانا':'sometimes','نادرا':'rarely','غالبا':'often most','كل':'every each',
@@ -498,8 +504,14 @@ const CHALLENGES = [
     askAr: 'وش يصير غلط اليوم، لو ما أحد بنى أي شي؟' },
 
   { id: 'unmeasured',
+    /* A RATE is a measurement. Without the second clause this fired at
+       somebody who had just answered "a full day every week" — telling
+       a person you got nothing measurable immediately after they gave
+       you something measurable is the surest way to lose them, and the
+       judgement word that triggered it was usually in their FIRST
+       message, already answered by their second. */
     test: t => /\b(slow|too long|forever|ages|a lot|lots|huge|massive|always|never|constantly|inefficien|waste|tedious|painful|nightmare|difficult|hard)\b/i.test(t)
-            && !NUM.test(t),
+            && !NUM.test(t) && !readSlots(t).frequency,
     line: 'Every word here is a judgement, and none of it is a measurement.',
     why: 'Section 01 says no part of the growth target may be attributed to AI without evidence. Evidence means a number taken BEFORE anything changes \u2014 and the only person who can give it is you, now.',
     ask: 'Put any number on it: minutes, times a week, people, riyals. A rough one is worth more than none.' ,
@@ -959,6 +971,81 @@ const CLOSED = ['Scaled', 'Merged', 'Not proceeding'];
    is not rejection, it is rejection with no explanation. */
 const NEEDS_NOTE = ['Not proceeding', 'Merged', 'Prioritized'];
 
+
+/* ============================================================
+   11. WHAT IT HEARD — said back before anything is asked
+   ============================================================
+   Walking the portal as the technician rather than as its author:
+   he spends two minutes describing a problem, presses send, and
+   the first thing the portal does is criticise him, tell him
+   somebody got there first, and ask two more questions. Nine
+   blocks at once, on a phone. Nowhere does it say it understood.
+
+   The conversational-survey literature attributes much of its
+   advantage over a form to exactly the step missing here: the
+   system reflects what it heard, then probes. We took the probing
+   and left the reflecting.
+
+   WHY QUOTES AND NOT A PARAPHRASE
+
+   A rules engine writing a fluent summary would be fluent and
+   sometimes wrong, which is worse than silence — being told
+   "so your problem is X" when X is not your problem is the moment
+   you stop trusting it. Quoting back the words that actually
+   drove each decision is checkable: the person can see at a
+   glance that it picked up "forty" and "كل أسبوع" and "ساب", or
+   that it did not.
+
+   When the model is connected it writes a real sentence instead,
+   and these stay underneath it as the audit.
+   ============================================================ */
+
+/* The word in the person's OWN text that caused a rule to fire.
+   For Arabic the rule matched the English shadow, so the Arabic
+   word whose lookup produced that shadow is found and quoted
+   instead — otherwise the portal would quote English back at
+   somebody who wrote none. */
+function quoteFor(text, re) {
+  const original = String(text || '');
+  const direct = original.match(new RegExp(re.source, 'i'));
+  if (direct && /[a-z0-9]/i.test(direct[0])) return direct[0].trim();
+
+  const words = normAr(original).match(/[\u0621-\u064A]+/g) || [];
+  const rawWords = original.match(/[\u0621-\u064A]+/g) || [];
+  for (let i = 0; i < words.length; i++) {
+    const shadow = arLookup(words[i]);
+    if (shadow && new RegExp(re.source, 'i').test(shadow)) return (rawWords[i] || words[i]);
+  }
+  for (let i = 0; i + 1 < words.length; i++) {
+    const pair = words[i] + ' ' + words[i + 1];
+    const shadow = AR[pair] || AR[pair.replace(/^\u0627\u0644/, '').replace(/ \u0627\u0644/g, ' ')];
+    if (shadow && new RegExp(re.source, 'i').test(shadow)) return (rawWords[i] || '') + ' ' + (rawWords[i + 1] || '');
+  }
+  return '';
+}
+
+const HEARD = [
+  { key: 'rate',   en: 'how often',      ar: '\u0643\u0645 \u0645\u0631\u0629',
+    re: /\b(daily|weekly|monthly|quarterly|every day|every week|every time|each day|a day|a week|a month|month.?end|constantly|hourly)\b/ },
+  { key: 'size',   en: 'how many',       ar: '\u0643\u0645 \u0648\u0627\u062d\u062f',
+    re: new RegExp('\\b(\\d+|' + NUM_WORD + ')\\b') },
+  { key: 'cost',   en: 'what it costs',  ar: '\u0627\u0644\u062a\u0643\u0644\u0641\u0629',
+    re: /\b(lose|lost|wasted|waste|repeat|again|twice|second visit|rework|redo|delay|late|overtime|penalty|sar|riyal)\b/ },
+  { key: 'system', en: 'where it lives', ar: '\u0648\u064a\u0646 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a',
+    re: /\b(sap|oracle|erp|crm|excel|spreadsheet|sharepoint|database|portal|mailbox|system)\b/ },
+  { key: 'who',    en: 'who it affects', ar: '\u0645\u064a\u0646 \u064a\u062a\u0623\u062b\u0631',
+    re: /\b(technician|engineer|operator|supervisor|customer|client|team|staff|employee|everyone)\b/ }
+];
+
+/* Returns what it picked out, each with the person's own word for it.
+   Empty is a real answer and is shown as such: an honest "I did not
+   catch much" beats a confident summary of nothing. */
+function heardIn(text) {
+  return HEARD
+    .map(h => ({ key: h.key, en: h.en, ar: h.ar, quote: quoteFor(text, h.re) }))
+    .filter(h => h.quote);
+}
+
 if (typeof window !== 'undefined') {
   window.ENGINE = {
     SLOTS, SLOT_TOTAL, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN,
@@ -969,8 +1056,8 @@ if (typeof window !== 'undefined') {
     DIMENSIONS, alignOf,
     similarTo, textOf, SIMILAR_AT,
     scoreOf, ownerFor,
-    hasArabic, fold, arShadow,
+    hasArabic, fold, arShadow, heardIn, quoteFor,
     SLA_DAYS, dueDate, daysBetween, STATUSES, CLOSED, NEEDS_NOTE
   };
 }
-if (typeof module !== 'undefined') module.exports = { hasArabic, fold, arShadow, CHALLENGES, DIMENSIONS, SIMILAR_AT, completeness, readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, textOf };
+if (typeof module !== 'undefined') module.exports = { hasArabic, fold, arShadow, heardIn, quoteFor, CHALLENGES, DIMENSIONS, SIMILAR_AT, completeness, readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN, SLOT_TOTAL, textOf };

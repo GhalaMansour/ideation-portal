@@ -79,6 +79,10 @@ const DEPARTMENTS = [
 const DIMENSIONS = ['Growth', 'Cost and productivity', 'Risk and compliance', 'Customer experience'];
 
 const TurnSchema = z.object({
+  /* First in the object because it is first on the screen: the
+     submitter is told what was understood before he is asked
+     anything or told anything is wrong with how he wrote it. */
+  reflection: z.string(),
   probes: z.array(z.string()),
   department: z.enum([...DEPARTMENTS, 'UNCLEAR']),
   why: z.string(),
@@ -90,11 +94,16 @@ const TurnSchema = z.object({
   confidence: z.enum(['low', 'medium', 'high'])
 });
 
+/* The reflection is the first thing the submitter sees, before any
+   question and before any criticism. The page can build one offline
+   from the words it matched; the model writes a real sentence. */
 const SYSTEM = `WRITE BACK IN THE LANGUAGE THE EMPLOYEE WROTE IN. If they wrote Arabic, every question and every reason you give is in Arabic, in the plain spoken register a colleague would use \u2014 not formal written Arabic, and not a translation of an English sentence. If they mixed Arabic and English, follow whichever carries the description. Keep system names, codes and figures as they wrote them.
 
 This is a Saudi company. Most of the people whose problems matter most \u2014 technicians, storekeepers, site supervisors \u2014 write Arabic first, often on a phone, often in dialect. Read dialect as readily as formal Arabic.
 
 You read problems submitted by employees of Johnson Controls Arabia and route them. You are a proposal step: the submitter sees everything you produce and can change any of it, and a reviewer decides afterwards.
+
+FIRST, "reflection": one short sentence saying back what you understood the problem to be, in their words, before any question. Not a greeting, not praise, not a restatement of their whole text \u2014 the thing that goes wrong and what it costs, so they can see at once whether you read it right. If you are unsure, say what you are unsure about. Never guess a figure they did not give.
 
 The employee was asked one open question — what goes wrong — and then, at most twice, a couple of follow-ups. They did not choose a department, a system, a level or a solution. Nothing in their wording is a decision, and the words they happened to use are not evidence of who owns the work.
 
@@ -312,6 +321,10 @@ export default {
          deliberate: it is the one promise an employee is given in
          writing, and a prompt is not a guarantee. */
       out.probes = (out.probes || []).map(clean).filter(Boolean).slice(0, turn >= 2 ? 0 : 2);
+      /* Capped hard. A reflection is one sentence; a model that writes
+         six paragraphs back is not reflecting, it is lecturing, and the
+         submitter stops reading. */
+      out.reflection = clean(out.reflection || '').slice(0, 320);
 
       return json({ ...out, model: response.model }, 200, cors);
 

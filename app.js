@@ -396,7 +396,14 @@ async function readTurn() {
   const ai = await askAssistant({ problem: s.problem, answers: s.answers, turn: s.turn });
   s.thinking = false;
 
-  const local = E.nextProbes(said, s.turn);
+  /* The ceiling and the early stop both depend on who read the
+     text, so the engine has to be told. A connected model was
+     getting one turn, because nextProbes defaulted to the rules'
+     ceiling, and its questions were being discarded on a score
+     the rules computed from keywords. */
+  const reading = ai && Array.isArray(ai.probes);
+  const local = E.nextProbes(said, s.turn,
+    reading ? { maxTurns: E.MAX_TURNS_AI, trustScore: false } : undefined);
   s.complete = local.score;
   s.conceded = local.conceded;
 

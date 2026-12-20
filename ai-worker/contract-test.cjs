@@ -119,6 +119,35 @@ server.listen(8791, '127.0.0.1', async () => {
   check('a model is allowed more than the rules',
         E.MAX_TURNS_AI * E.PROBES_PER_TURN_AI > E.MAX_TURNS * E.PROBES_PER_TURN, true);
 
+  /* WHO GOVERNS THE CONVERSATION.
+     nextProbes defaulted to the rules' ceiling, so a connected
+     model got exactly one turn, and its questions were discarded
+     on a completeness score the rules counted by matching
+     keywords against an English shadow. */
+  const thin = 'I lose time every week.';
+  const asRules = E.nextProbes(thin, 1);
+  const asModel = E.nextProbes(thin, 1, { maxTurns: E.MAX_TURNS_AI, trustScore: false });
+  check('the rules stop at their own ceiling',  asRules.done, true);
+  check('a model is still going at turn 1',     asModel.done, false);
+
+  /* A description the KEYWORDS call complete must not end a
+     conversation the model is holding. */
+  const rich = 'Technicians phone the office before they travel to ask which parts are approved. It happens every week, forty technicians, we lose a whole day each time, the list is in SAP and we call to check it by hand.';
+  check('keywords can end the rules early',
+        E.nextProbes(rich, 0).done, true);
+  check('keywords cannot end the model early',
+        E.nextProbes(rich, 0, { maxTurns: E.MAX_TURNS_AI, trustScore: false }).done, false);
+
+  /* The score is still recorded either way - the reviewer's
+     record says how complete the description was at intake, and
+     that is true whoever did the asking. */
+  check('the score is counted for the record regardless',
+        E.nextProbes(rich, 0, { maxTurns: E.MAX_TURNS_AI, trustScore: false }).score > 0, true);
+
+  /* And the page asks the engine the right question. */
+  check('the page tells the engine who is reading',
+        /maxTurns: E\.MAX_TURNS_AI, trustScore: false/.test(APP), true);
+
   /* And the meaning search. */
   const r2 = await fetch('http://127.0.0.1:8791/similar', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },

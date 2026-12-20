@@ -475,11 +475,33 @@ function completeness(filled) {
    3. nextProbes — what to ask next, and when to stop
    ============================================================ */
 
-function nextProbes(text, turn) {
+/* opts.maxTurns  the ceiling for whoever is reading. The rules get
+                  one because their questions are generic; a model
+                  gets four because its questions are written from
+                  what this person actually said. Without this the
+                  rules' ceiling silently governed the model too,
+                  and a connected model got exactly one turn.
+
+   opts.trustScore  whether the completeness score may END the
+                  conversation early. It is counted by matching
+                  keywords against an English shadow, which is a
+                  fine way to decide what the RULES should ask
+                  next and no basis at all for overruling
+                  something that actually read the text. When a
+                  model is reading, only the ceiling stops it -
+                  and the model itself, by returning no questions
+                  when it is satisfied.
+
+   The score is still computed either way: the reviewer's record
+   says how complete the description was at intake, and that is
+   true regardless of who did the asking. */
+function nextProbes(text, turn, opts) {
+  const maxTurns = (opts && opts.maxTurns) || MAX_TURNS;
+  const trustScore = !opts || opts.trustScore !== false;
   const filled = readSlots(text);
   const score = completeness(filled);
 
-  const done = score >= COMPLETE_AT || turn >= MAX_TURNS;
+  const done = (trustScore && score >= COMPLETE_AT) || turn >= maxTurns;
   const missing = SLOTS.filter(s => !filled[s.key]);          // already in weight order
   const probes = done ? [] : missing.slice(0, PROBES_PER_TURN);
 

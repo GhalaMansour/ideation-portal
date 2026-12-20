@@ -85,6 +85,69 @@ delay"* routed to IT on the word "access", in either language.
 
 ---
 
+## The page is in Arabic, not just the answers
+
+The portal read Arabic and answered in Arabic, and then surrounded that
+answer with "Send an idea", "The register", "Wrong department? Change
+it." — an English product with understanding bolted on the side.
+
+Every word the page says now lives in `lang.js`, 123 keys, both
+languages, and **the default is Arabic**. English is one click away.
+
+Two things are deliberate:
+
+- **An explicit choice outranks a guess.** Detection drives the chrome
+  until somebody presses the toggle, and never again afterwards. A
+  bilingual engineer who set the page to English and then pastes an
+  Arabic quote should not have the interface flip underneath them.
+- **The conversation follows the person regardless.** Pin the chrome to
+  English, write Arabic, and the question still comes back in Arabic.
+  Answering an Arabic sentence in English is never right.
+
+Department names stay in English: they are the organisation's own
+names for itself, and a reviewer and a technician saying "Service"
+should be saying the same word. So do `L1/L2/L3`, for the same reason —
+the Council's paper calls them that.
+
+## What it does not show the submitter
+
+It used to print a verdict at him, with our reasoning underneath:
+
+> **Every word here is a judgement, and none of it is a measurement.**
+> Section 01 says no part of the growth target may be attributed to AI
+> without evidence.
+
+Both halves were wrong to show. The verdict is a grade, and nobody
+asked to be graded for reporting a problem. The reasoning is *our*
+criterion — a clause of a paper he has never seen. Explaining the
+evidence doctrine to the man who just said his customers are waiting
+does not make him more likely to give a number; it makes him feel
+audited.
+
+He gets the request and nothing else: *"Put any number on it: minutes,
+times a week, people, riyals."* The verdict and the reasoning go onto
+the record, where the **reviewer** reads them — that is the person who
+has to judge whether this is reviewable at all.
+
+## Conversation for the intake, boxes for the result
+
+The submission screen was a chat thread with three panels stacked
+around it — a meter, a criticism, duplicate cards and a dropdown —
+which is neither a conversation nor a form.
+
+They are split by *time*, not stacked on one screen:
+
+- **Intake is a conversation.** One question, it waits, nothing else
+  competing. This is where the research supports a conversation.
+- **The result is boxes.** Department, level, dimension, duplicates,
+  score. A decision is a report — you scan it, you do not chat it out
+  line by line.
+
+Duplicates moved to the result for a second reason: at turn one,
+"somebody already submitted this" is an abandonment trigger, and the
+match is computed from his first line only. At the result it is
+computed from everything he said, and he has already done the work.
+
 ## Chapter one — it asks, one thing at a time, and then it stops
 
 It was a page of fields that asked two questions at once. Walking it as the

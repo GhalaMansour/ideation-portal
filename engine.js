@@ -641,13 +641,23 @@ function routeOf(text) {
    themselves instead of asserting something they cannot check.
    ============================================================ */
 
+/* The level CODE (L1/L2/L3) is the same in both languages on purpose:
+   it is what the Council's own paper calls these, and a reviewer and
+   a technician discussing "L2" should be saying the same word. Only
+   the words around it change. */
 const LEVELS = {
   L1: { label: 'L1 · Service request', short: 'Service request',
-        blurb: 'An existing service, access or permission. Straight to the queue, no review.', effort: 1 },
+        labelAr: 'L1 · طلب خدمة', shortAr: 'طلب خدمة',
+        blurb: 'An existing service, access or permission. Straight to the queue, no review.',
+        blurbAr: 'خدمة موجودة أو صلاحية أو إذن. تروح للطابور مباشرة، بلا مراجعة.', effort: 1 },
   L2: { label: 'L2 · Delivery project', short: 'Delivery project',
-        blurb: 'A bounded piece of build work inside one department.', effort: 3 },
+        labelAr: 'L2 · مشروع تنفيذ', shortAr: 'مشروع تنفيذ',
+        blurb: 'A bounded piece of build work inside one department.',
+        blurbAr: 'شغل بناء محدود داخل قسم واحد.', effort: 3 },
   L3: { label: 'L3 · Key project', short: 'Key project',
-        blurb: 'Two or more systems, a shared process, or more than one department. Needs a sponsor.', effort: 5 }
+        labelAr: 'L3 · مشروع رئيسي', shortAr: 'مشروع رئيسي',
+        blurb: 'Two or more systems, a shared process, or more than one department. Needs a sponsor.',
+        blurbAr: 'نظامين أو أكثر، أو إجراء مشترك، أو أكثر من قسم. يحتاج راعي.', effort: 5 }
 };
 const LEVEL_NAMES = ['L1', 'L2', 'L3'];
 
@@ -693,21 +703,25 @@ function levelOf(text, ownDept) {
    ============================================================ */
 
 const DIMENSIONS = [
-  { name: 'Growth', owns: 'winning more work, and winning it faster',
+  { name: 'Growth', nameAr: 'النمو', owns: 'winning more work, and winning it faster',
     match: /\b(tender|bid\b|quote|quotation|proposal|enquir|inquir|sales lead|opportunit|sales|win rate|won|lost (the )?(job|bid|order|tender|customer)|market share|revenue|pipeline|rfq|rfp|new business)/i,
-    line: 'It touches work we win or lose, which is the side of the target the Council is counting.' },
+    line: 'It touches work we win or lose, which is the side of the target the Council is counting.',
+    lineAr: 'تمسّ شغلاً نكسبه أو نخسره، وهذا الجانب اللي يعدّه المجلس من الهدف.' },
 
-  { name: 'Cost and productivity', owns: 'the same output with less repeated work',
+  { name: 'Cost and productivity', nameAr: 'التكلفة والإنتاجية', owns: 'the same output with less repeated work',
     match: /\b(time|hours|manual|manually|by hand|re.?type|re.?enter|duplicate|repeat|rework|twice|again|chase|follow up|wait|idle|delay|overtime|efficien|waste|headcount)/i,
-    line: 'It removes repeated work, which is the dimension that is easiest to prove and easiest to overstate.' },
+    line: 'It removes repeated work, which is the dimension that is easiest to prove and easiest to overstate.',
+    lineAr: 'تشيل شغلاً مكرراً، وهذا البعد أسهل شي يُثبت وأسهل شي يُبالغ فيه.' },
 
-  { name: 'Risk and compliance', owns: 'what it costs us when something goes wrong',
+  { name: 'Risk and compliance', nameAr: 'المخاطر والالتزام', owns: 'what it costs us when something goes wrong',
     match: /\b(safety|incident|complian|regulat|audit|\biso\b|penalt|liabilit|contract|legal|breach|non.?conformance|\bncr\b|defect|warranty|claim|fine|exposure)/i,
-    line: 'It touches an obligation, so the cost of doing nothing is not zero.' },
+    line: 'It touches an obligation, so the cost of doing nothing is not zero.',
+    lineAr: 'تمسّ التزاماً، فتكلفة عدم العمل مو صفر.' },
 
-  { name: 'Customer experience', owns: 'what the customer feels',
+  { name: 'Customer experience', nameAr: 'تجربة العميل', owns: 'what the customer feels',
     match: /\b(customer|client|complain|response time|sla|late delivery|second visit|call ?out|satisfaction|escalat|reputation|promise)/i,
-    line: 'The customer feels this one, which is the hardest value to put a number on and the most expensive to ignore.' }
+    line: 'The customer feels this one, which is the hardest value to put a number on and the most expensive to ignore.',
+    lineAr: 'العميل يحسّ بهذي، وهي أصعب قيمة يوضع لها رقم وأغلى واحدة تُتجاهل.' }
 ];
 
 function alignOf(text) {

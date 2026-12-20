@@ -202,9 +202,9 @@ async function askAssistant(payload) {
 }
 
 function engineTag(kind) {
-  const m = { ai: ['ai', 'Read by Claude'],
-              fallback: ['warn', 'Assistant unreachable — the built-in rules answered'],
-              rules: ['', 'Read by the built-in rules'] };
+  const m = { ai: ['ai', T('srcAi')],
+              fallback: ['warn', T('srcFallback')],
+              rules: ['', T('srcRules')] };
   const v = m[kind] || m.rules;
   return `<span class="src ${v[0]}">${esc(v[1])}</span>`;
 }
@@ -223,7 +223,7 @@ function blank() {
   return { id: '', date: today(), submitter: '', problem: '', answers: {},
            turn: 0, transcript: [], shownChallenges: [], challenge: null,
            probes: [], queue: [], asked: 0, chat: [], heard: [], reflection: '',
-           complete: 0, conceded: [], engine: '', similarHow: 'words',
+           complete: 0, conceded: [], concerns: [], engine: '', similarHow: 'words',
            dept: '', level: '', why: '', whyLevel: '', align: null, owner: null,
            similar: [], relation: null, score: null,
            step: 'open', thinking: false };
@@ -335,7 +335,7 @@ async function readTurn() {
      after the probes had already been built, so the first turn came
      back in English to somebody writing Arabic — the exact failure
      this was meant to fix. */
-  LANG = langOf(said);
+  setLang(langOf(said));
   if (!s.problem || s.problem.split(/\s+/).filter(Boolean).length < 4) {
     return fail('Write a sentence or two first — what happens, and what goes wrong because of it.');
   }
@@ -381,7 +381,17 @@ async function readTurn() {
 
   const ch = E.challengeFor(said, s.shownChallenges);
   s.challenge = ch;
-  if (ch) s.shownChallenges.push(ch.id);
+  if (ch) {
+    s.shownChallenges.push(ch.id);
+    /* The reviewer gets the verdict and the reason; the submitter
+       gets only the request. Keeping it means the reviewer can see
+       "this was flagged as a solution with no problem behind it, and
+       he was asked, and this is what came back" instead of having to
+       re-form that judgement from the text. */
+    if (!s.concerns.some(c => c.id === ch.id)) {
+      s.concerns.push({ id: ch.id, line: ch.line, why: ch.why });
+    }
+  }
 
   /* Chapter two: look for it in the register before anyone reads it.
      Meaning first; words if the worker is not there. Either way the
@@ -415,8 +425,47 @@ function langOf(s) { return E.hasArabic(s) ? 'ar' : 'en'; }
 function ask(obj, field) {
   return (LANG === 'ar' && obj[field + 'Ar']) ? obj[field + 'Ar'] : obj[field];
 }
-let LANG = 'en';
+/* The page starts in Arabic. This is a Saudi operating company and
+   the people with the problems worth hearing are on sites, not at
+   desks reading English governance papers. */
+let LANG = 'ar';
 function rtl(s) { return E.hasArabic(s) ? ' dir="rtl" lang="ar"' : ''; }
+
+/* The chrome's words.
+
+   LANG is the SUBMITTER's language, detected from what they typed.
+   I18N.locale is the PAGE's language, set by the toggle. They are
+   deliberately separate: a man writing Arabic into an English-set
+   page is still answered in Arabic, and a reviewer reading the
+   register in English still sees his Arabic text untouched.
+
+   Inside the conversation the two agree, because setLang points the
+   chrome at whatever he typed the moment he types it. Everywhere
+   else the toggle rules. */
+function T(k) { return window.I18N ? window.I18N.T(k) : k; }
+
+/* An explicit choice outranks a guess.
+
+   Auto-detection is right for somebody who has never touched the
+   toggle: they type Arabic, the page answers in Arabic, and nobody
+   had to find a setting. It is wrong for somebody who DID touch it.
+   A bilingual engineer who set the page to English and then pastes
+   an Arabic quote from a technician should not have the whole
+   interface flip underneath them — they already said what they
+   wanted, and overruling that is the page telling a person it knows
+   their language better than they do.
+
+   So: detection drives the chrome until the toggle is pressed, and
+   never again afterwards. The CONVERSATION still follows what was
+   actually typed either way, because answering an Arabic sentence in
+   English is never right regardless of who set what. */
+let langPinned = false;
+function setLang(l, byUser) {
+  LANG = l;
+  if (byUser) langPinned = true;
+  if (!window.I18N) return;
+  if (byUser || !langPinned) { window.I18N.locale = l; window.I18N.paintChrome(); }
+}
 
 function decide() {
   const said = saidSoFar(s);
@@ -459,6 +508,7 @@ function send() {
   const rec = {
     id, date: today(), submitter: s.submitter, dept: s.dept, level: s.level,
     problem: s.problem, answers: s.answers, turns: s.turn, conceded: s.conceded,
+    concerns: s.concerns,
     why: s.why, whyLevel: s.whyLevel, align: s.align, owner: s.owner,
     similar: s.similar, relation: s.relation,
     status: 'New', due: E.dueDate(today(), s.level),
@@ -555,12 +605,19 @@ function skipOne() {
 function renderSubmit() {
   const left = Math.max(0, (E.MAX_TURNS - s.turn)) * E.PROBES_PER_TURN;
 
-  $('rid').textContent = s.id ? s.id + ' · sent' : 'Nothing submitted yet';
+  $('rid').textContent = s.id ? s.id + T('sentTag') : T('nothingYet');
   $('rtitle').setAttribute('dir', E.hasArabic(s.problem) ? 'rtl' : 'ltr');
-  $('rtitle').textContent = s.problem ? s.problem.slice(0, 70) + (s.problem.length > 70 ? '…' : '') : 'Tell us what goes wrong';
-  $('status').textContent = { open: 'Writing', probe: 'Turn ' + s.turn, decide: 'Where it goes', sent: 'Sent' }[s.step];
+  $('rtitle').textContent = s.problem ? s.problem.slice(0, 70) + (s.problem.length > 70 ? '…' : '') : T('tellUs');
+  /* This said "Turn 0" to the submitter, which is an internal loop
+     counter with no meaning to anybody outside this file - and it
+     read as zero progress to a man who had just written a paragraph.
+     He is told how many questions he has answered, which is the
+     number the opening box made a promise about. */
+  $('status').textContent = { open: T('stWriting'),
+                              probe: Object.keys(s.answers || {}).length + ' / ' + (E.MAX_TURNS * E.PROBES_PER_TURN),
+                              decide: T('stWhere'), sent: T('stSent') }[s.step];
 
-  const stages = ['What goes wrong', 'A few things back', 'Where it goes', 'Sent'];
+  const stages = [T('step1'), T('step2'), T('step3'), T('step4')];
   const at = { open: 0, probe: 1, decide: 2, sent: 3 }[s.step];
   $('steps').innerHTML = stages.map((x, i) =>
     `<li class="${i === at ? 'active' : i < at ? 'done' : ''}" ${i === at ? 'aria-current="step"' : ''}>${i + 1}. ${x}</li>`).join('');
@@ -598,42 +655,57 @@ function renderSubmit() {
         <div class="simrow">
           <div class="simtop"><b>${esc(m.id)}</b> ${statusTag(m.status)}<span>${esc(m.dept)}</span><i>${m.score}% alike</i></div>
           <p${rtl(m.problem)}>${esc(m.problem.slice(0, 190))}${m.problem.length > 190 ? '…' : ''}</p>
-          <small${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${LANG === 'ar'
-              ? (s.similarHow === 'meaning' ? '\u062a\u0634\u062a\u0631\u0643 \u0643\u0645\u0627\u0646 \u0641\u064a' : '\u0643\u0644\u0645\u0627\u062a \u0645\u0634\u062a\u0631\u0643\u0629')
-              : (s.similarHow === 'meaning' ? 'Also shares' : 'Shared words')}: ${m.shared.length ? m.shared.map(w => `<code>${esc(w)}</code>`).join(' ') : '<i>no words in common at all</i>'}</small>
+          <small${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${esc(s.similarHow === 'meaning' ? T('alsoShares') : T('sharedWords'))}: ${m.shared.length ? m.shared.map(w => `<code>${esc(w)}</code>`).join(' ') : `<i>${esc(T('noWords'))}</i>`}</small>
         </div>`).join('')}
-      <label class="field inline"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}><span>${LANG === 'ar' ? '\u0647\u0644 \u0641\u0643\u0631\u062a\u0643 \u0646\u0641\u0633 \u0627\u0644\u0634\u064a\u061f' : 'Is yours the same thing?'}</span>
+      <label class="field inline"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}><span>${esc(T('sameThing'))}</span>
         <select data-relation>
-          <option value="">${LANG === 'ar' ? '\u0645\u0648 \u0645\u062a\u0623\u0643\u062f \u2014 \u062e\u0644\u0651\u064a \u0627\u0644\u0645\u0631\u0627\u062c\u0639 \u064a\u0642\u0631\u0631' : 'Not sure \u2014 let a reviewer decide'}</option>
-          <option value="same" ${s.relation === 'same' ? 'selected' : ''}>${LANG === 'ar' ? '\u0646\u0639\u0645\u060c \u0646\u0641\u0633 \u0627\u0644\u0645\u0634\u0643\u0644\u0629' : 'Yes, the same problem'}</option>
-          <option value="builds-on" ${s.relation === 'builds-on' ? 'selected' : ''}>${LANG === 'ar' ? '\u0642\u0631\u064a\u0628\u0629\u060c \u0628\u0633 \u0641\u0643\u0631\u062a\u064a \u062a\u0636\u064a\u0641 \u0634\u064a' : 'Related, but mine adds something'}</option>
-          <option value="different" ${s.relation === 'different' ? 'selected' : ''}>${LANG === 'ar' ? '\u0644\u0627\u060c \u0645\u0634\u0643\u0644\u0629 \u0645\u062e\u062a\u0644\u0641\u0629' : 'No, different problem'}</option>
+          <option value="">${esc(T('relUnsure'))}</option>
+          <option value="same" ${s.relation === 'same' ? 'selected' : ''}>${esc(T('relSame'))}</option>
+          <option value="builds-on" ${s.relation === 'builds-on' ? 'selected' : ''}>${esc(T('relBuilds'))}</option>
+          <option value="different" ${s.relation === 'different' ? 'selected' : ''}>${esc(T('relDiff'))}</option>
         </select></label>
     </div>` : '';
 
-  /* ---- the challenge, chapter one's second verb ---- */
-  const challenge = s.challenge ? `
-    <div class="notice challenge">
-      <b${rtl(ask(s.challenge, 'line'))}>${esc(ask(s.challenge, 'line'))}</b>
-      <p${rtl(ask(s.challenge, 'why'))}>${esc(ask(s.challenge, 'why'))}</p>
-      <p class="ask"${rtl(ask(s.challenge, 'ask'))}>${esc(ask(s.challenge, 'ask'))}</p>
-      <small${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${LANG === 'ar' ? '\u062a\u0642\u062f\u0631 \u062a\u062a\u062c\u0627\u0647\u0644 \u0647\u0630\u0627 \u0648\u062a\u0631\u0633\u0644\u0647\u0627 \u0632\u064a \u0645\u0627 \u0647\u064a.' : 'You can ignore this and send it anyway.'}</small>
-    </div>` : '';
+  /* ---- the nudge ----
+     This used to be a boxed VERDICT on the submission, with our own
+     reasoning printed underneath it: "Every word here is a judgement,
+     and none of it is a measurement", followed by "Section 01 says no
+     part of the growth target may be attributed to AI without
+     evidence."
+
+     Both halves were wrong to show him.
+
+     The verdict is a grade, and nobody asked to be graded for
+     reporting a problem. The reasoning is OUR criterion - a clause of
+     a Council paper he has never seen and has no reason to care
+     about. Explaining our evidence doctrine to the man who just told
+     us his customers are waiting does not make him more likely to
+     give a number. It makes him feel audited.
+
+     What he needs is the last line: the thing being asked for. So
+     that is all he gets, phrased as a request, inside the
+     conversation rather than in a box shouting at it.
+
+     The verdict and the reasoning are not thrown away - they are
+     genuinely useful to the REVIEWER, who has to judge whether this
+     is reviewable at all. They go on the record instead. */
+  const nudge = s.challenge ? `
+    <p class="nudge"${rtl(ask(s.challenge, 'ask'))}>${esc(ask(s.challenge, 'ask'))}</p>` : '';
 
   /* ================= opening ================= */
   if (s.step === 'open') {
-    $('role').textContent = 'ONE BOX';
-    $('heading').textContent = 'What goes wrong?';
+    $('role').textContent = T('openRole');
+    $('heading').textContent = T('openHead');
     $('form').innerHTML = `
-      <div class="notice"><b>You choose nothing here.</b>
-        <p>Not the department, not the system, not the solution, not how big it is. Write it the way you would say it to a colleague.</p>
-        <p class="promise">It will ask you <b>at most ${E.MAX_TURNS * E.PROBES_PER_TURN} short questions</b> after this, and fewer if you have already covered them. Then it stops, whether or not it knows everything.</p>
+      <div class="notice"><b>${esc(T('openPick'))}</b>
+        <p>${esc(T('openPickWhy'))}</p>
+        <p class="promise">${esc(T('promiseA'))}<b>${esc(T('promiseB'))}</b>${esc(T('promiseC'))}</p>
       </div>
-      <label class="field"><span>In your own words</span>
-        <textarea data-open-text rows="6"${rtl(s.problem)} placeholder="What happens today, and what goes wrong because of it.">${esc(s.problem)}</textarea></label>
-      <label class="field"><span>Your name and team</span>
-        <input data-submitter type="text" value="${esc(s.submitter)}" placeholder="So somebody can come back to you"></label>`;
-    act('Send it', () => { s.turn = 0; readTurn(); }, true);
+      <label class="field"><span>${esc(T('openField'))}</span>
+        <textarea data-open-text rows="6"${rtl(s.problem)} placeholder="${esc(T('openPlace'))}">${esc(s.problem)}</textarea></label>
+      <label class="field"><span>${esc(T('nameField'))}</span>
+        <input data-submitter type="text" value="${esc(s.submitter)}" placeholder="${esc(T('namePlace'))}"></label>`;
+    act(T('sendIt'), () => { s.turn = 0; readTurn(); }, true);
     return;
   }
 
@@ -663,13 +735,13 @@ function renderSubmit() {
     const capLeft = Math.max(0, E.MAX_TURNS * E.PROBES_PER_TURN - askedCount);
     const current = s.queue[0];
 
-    $('role').textContent = 'IN YOUR OWN WORDS';
-    $('heading').textContent = LANG === 'ar' ? '\u0637\u064a\u0628\u060c \u0641\u0647\u0645\u062a' : 'Right \u2014 here is what I heard';
+    $('role').textContent = T('probeRole');
+    $('heading').textContent = T('probeHead');
 
     /* --- the thread so far: his words, its words, alternating --- */
     const thread = s.chat.map(m => `
       <div class="bubble ${m.who}"${rtl(m.text)}>
-        <small>${m.who === 'you' ? (LANG === 'ar' ? '\u0623\u0646\u062a' : 'You') : (LANG === 'ar' ? '\u0627\u0644\u0628\u0648\u0627\u0628\u0629' : 'Portal')}</small>
+        <small>${esc(m.who === 'you' ? T('you') : T('portal'))}</small>
         <p>${esc(m.text)}</p>
       </div>`).join('');
 
@@ -695,105 +767,111 @@ function renderSubmit() {
     /* --- the one question, and nothing else competing with it --- */
     const question = current ? `
       <div class="bubble portal askrow"${rtl(current.probe)}>
-        <small>${LANG === 'ar' ? '\u0633\u0624\u0627\u0644 ' : 'Question '}${askedCount + 1}${LANG === 'ar' ? '' : ' of at most ' + (E.MAX_TURNS * E.PROBES_PER_TURN)}</small>
+        <small dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">${esc(T('qLabel'))}<span dir="ltr">${askedCount + 1}</span>${esc(T('qOf'))}<span dir="ltr">${E.MAX_TURNS * E.PROBES_PER_TURN}</span></small>
         <p class="q">${esc(current.probe)}</p>
         ${current.decides ? `<small class="hint"${rtl(current.decides) || ' dir="ltr"'}>${esc(current.decides)}</small>` : ''}
       </div>
       <label class="field reply"${rtl(current.probe)}>
         <input data-probe="${esc(current.probe)}" type="text" autofocus
                value="${esc(s.answers[current.probe] || '')}"
-               placeholder="${LANG === 'ar' ? '\u0627\u0643\u062a\u0628 \u0631\u062f\u0651\u0643\u060c \u0623\u0648 \u0627\u062a\u0631\u0643\u0647 \u0641\u0627\u0636\u064a' : 'Type your answer, or leave it blank'}"></label>` : '';
+               placeholder="${esc(T('replyPlace'))}"></label>` : '';
 
     /* --- the criticism and the duplicates, AFTER he has been heard --- */
+    /* Conversation only. The duplicate cards and the "is yours the
+       same thing?" dropdown were here too, so the screen was a chat
+       thread with three panels stacked around it - neither a
+       conversation nor a form. They are a RESULT, so they moved to
+       the result: there he has finished the work, the match is
+       computed from everything he said rather than his first line,
+       and "did somebody beat me to this?" is a cheap question to
+       answer instead of a reason to close the tab at turn one. */
     $('form').innerHTML = meter(s.complete, capLeft)
-      + heard + thread + challenge + similar + question
-      + `<p class="softnote">${engineTag(s.engine)} ${LANG === 'ar'
-            ? '\u0645\u0627 \u064a\u0633\u0623\u0644\u0643 \u0639\u0646 \u0634\u064a \u0642\u0644\u062a\u0647 \u0623\u0635\u0644\u0627\u064b\u060c \u0648\u0627\u0644\u062c\u0648\u0627\u0628 \u0627\u0644\u0641\u0627\u0636\u064a \u0645\u0642\u0628\u0648\u0644 \u2014 \u0645\u0627 \u0631\u0627\u062d \u064a\u0648\u0642\u0641\u0643.'
-            : 'It will not ask about anything you have already said, and a blank answer is fine \u2014 it will not stop you sending.'}</p>`;
+      + heard + thread + question + nudge
+      + `<p class="softnote">${engineTag(s.engine)} ${esc(T('noRepeat'))}</p>`;
 
     /* Enter sends, because this is a conversation and a technician on
        a phone should not have to find a button after every answer. */
     const box = document.querySelector('[data-probe]');
     if (box) box.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); answerOne(); } };
 
-    act(LANG === 'ar' ? '\u0623\u0631\u0633\u0644' : 'Answer', () => answerOne(), true);
-    act(LANG === 'ar' ? '\u062a\u062e\u0637\u0651 \u0647\u0630\u0627 \u0627\u0644\u0633\u0624\u0627\u0644' : 'Skip this one', () => skipOne(), false, true);
-    act(LANG === 'ar' ? '\u0643\u0641\u0627\u064a\u0629 \u2014 \u0623\u0631\u0633\u0644\u0647\u0627 \u0627\u0644\u062d\u064a\u0646' : 'That is enough \u2014 send it now', () => decide(), false, true);
+    act(T('answer'), () => answerOne(), true);
+    act(T('skipOne'), () => skipOne(), false, true);
+    act(T('enough'), () => decide(), false, true);
     return;
   }
 
   /* ================= the decision ================= */
   if (s.step === 'decide') {
-    $('role').textContent = 'WHAT IT WORKED OUT · YOU CAN CHANGE ANY OF IT';
-    $('heading').textContent = s.dept ? 'This belongs to ' + s.dept : 'It could not tell which department owns this';
+    $('role').textContent = T('decideRole');
+    $('heading').textContent = s.dept ? T('belongsTo') + s.dept : T('noDept');
     const sc = s.score || {};
     const conf = Math.round((sc.confidence || 0) * 100);
 
     $('form').innerHTML = meter(s.complete, 0)
-      + challenge + similar
+      + similar
       + `<div class="endorsements">
-           <div class="end"><small>Department</small><b>${esc(s.dept || 'Not identified')}</b><p>${esc(s.why || 'Nothing in what you wrote says which part of the business does this work.')}</p>
-             ${s.rival ? `<small class="rival">${esc(s.rival)} was a close second. A reviewer may move it.</small>` : ''}</div>
-           <div class="end"><small>Technical level</small><b>${esc(E.LEVELS[s.level] ? E.LEVELS[s.level].label : s.level)}</b><p>${esc(s.whyLevel)}</p></div>
+           <div class="end"><small>${esc(T('department'))}</small><b>${esc(s.dept || T('notIdent'))}</b><p>${esc(s.why || T('noDeptWhy'))}</p>
+             ${s.rival ? `<small class="rival">${esc(s.rival + T('rivalWas'))}</small>` : ''}</div>
+           <div class="end"><small>${esc(T('techLevel'))}</small><b>${esc(E.LEVELS[s.level] ? ask(E.LEVELS[s.level], 'label') : s.level)}</b><p>${esc(s.whyLevel)}</p></div>
          </div>`
 
       /* Strategic alignment, said to the submitter. The reviews say
          no major platform does this; §02 asks for it. */
-      + `<div class="notice align"><b>${s.align && s.align.name ? 'This serves ' + esc(s.align.name) : 'No clear strategic link yet'}</b>
-           <p>${esc(s.align ? s.align.line : '')}</p></div>`
+      + `<div class="notice align"><b>${s.align && s.align.name ? esc(T('serves') + ask(s.align, 'name')) : esc(T('noAlign'))}</b>
+           <p>${esc(s.align ? ask(s.align, 'line') : '')}</p></div>`
 
       /* Expert routing from evaluation history. Also absent from the
          platforms; also what §03 asks for. */
-      + (s.owner ? `<div class="notice owner"><b>It goes to ${esc(s.owner.name)}</b><p>${esc(s.owner.line)}</p>
-           <small>Taken from who has decided ${esc(s.dept)} ideas before, not from a rota.</small></div>`
-         : `<div class="notice"><b>No ${esc(s.dept || 'department')} reviewer has a record yet</b><p>It goes to the department, and whoever answers it becomes its record.</p></div>`)
+      + (s.owner ? `<div class="notice owner"><b>${esc(T('goesTo') + s.owner.name)}</b><p>${esc(s.owner.line)}</p>
+           <small>${esc(T('fromHistory') + (s.dept || '') + T('fromHistory2'))}</small></div>`
+         : `<div class="notice"><b>${esc((s.dept || T('department')) + T('noRecord'))}</b><p>${esc(T('noRecordWhy'))}</p></div>`)
 
       /* The score, with confidence computed rather than guessed. */
       + `<div class="notice score">
-           <b>What a reviewer will see</b>
+           <b>${esc(T('reviewerSees'))}</b>
            <div class="scorerow">
-             <div><small>Size of the problem</small><b>${sc.size ?? '—'}</b><i>reach × impact × confidence</i></div>
-             <div><small>Worth doing first</small><b>${sc.value ?? '—'}</b><i>size ÷ effort of an ${esc(s.level)}</i></div>
-             <div class="conf ${conf >= 70 ? 'ok' : conf >= 45 ? 'warn' : 'late'}"><small>Evidence</small><b>${conf}%</b><i>${esc(sc.grade || '')}</i></div>
+             <div><small>${esc(T('sizeOf'))}</small><b dir="ltr">${sc.size ?? '—'}</b><i>${esc(T('sizeFormula'))}</i></div>
+             <div><small>${esc(T('worthFirst'))}</small><b dir="ltr">${sc.value ?? '—'}</b><i>${esc(T('worthFormula') + s.level)}</i></div>
+             <div class="conf ${conf >= 70 ? 'ok' : conf >= 45 ? 'warn' : 'late'}"><small>${esc(T('evidence'))}</small><b dir="ltr">${conf}%</b><i>${esc(sc.grade || '')}</i></div>
            </div>
-           <p>Confidence is not a judgement anyone made. It is counted from what you actually gave, and it caps the value — so nothing reaches the Council looking more certain than it is.</p>
+           <p>${esc(T('confNote'))}</p>
            <ul class="ev">${(sc.evidence || []).map(x => `<li class="${x.got ? 'got' : 'not'}">${esc(x.got ? x.have : x.missing)}</li>`).join('')}</ul>
          </div>`
 
-      + `<label class="field"><span>Wrong department? Change it.</span>
-           <select data-dept><option value="">— not identified —</option>${E.DEPT_NAMES.map(n => `<option value="${esc(n)}" ${n === s.dept ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
-      + `<label class="field"><span>Wrong level? Change it.</span>
-           <select data-level>${E.LEVEL_NAMES.map(n => `<option value="${esc(n)}" ${n === s.level ? 'selected' : ''}>${esc(E.LEVELS[n].label)}</option>`).join('')}</select></label>`
-      + `<label class="field"><span>Your name and team</span>
-           <input data-submitter type="text" value="${esc(s.submitter)}" placeholder="So somebody can come back to you"></label>`
-      + (s.conceded.length ? `<div class="notice"><b>What it stopped asking</b>
+      + `<label class="field"><span>${esc(T('wrongDept'))}</span>
+           <select data-dept><option value="">${esc(T('notIdentOpt'))}</option>${E.DEPT_NAMES.map(n => `<option value="${esc(n)}" ${n === s.dept ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
+      + `<label class="field"><span>${esc(T('wrongLevel'))}</span>
+           <select data-level>${E.LEVEL_NAMES.map(n => `<option value="${esc(n)}" ${n === s.level ? 'selected' : ''}>${esc(ask(E.LEVELS[n], 'label'))}</option>`).join('')}</select></label>`
+      + `<label class="field"><span>${esc(T('nameField'))}</span>
+           <input data-submitter type="text" value="${esc(s.submitter)}" placeholder="${esc(T('namePlace'))}"></label>`
+      + (s.conceded.length ? `<div class="notice"><b>${esc(T('stoppedAsk'))}</b>
            <p${rtl(LANG === 'ar' ? 'ا' : '')}>${s.conceded.map(k => esc(ask(E.SLOTS.find(x => x.key === k) || {}, 'probe') || k)).join(' ')}</p>
-           <small>Handed to ${esc(s.dept || 'the department')}, who are better placed to ask it than a form is.</small></div>` : '');
+           <small>${esc(T('handedTo') + (s.dept || T('department')) + T('handedWhy'))}</small></div>` : '');
 
     const rel = document.querySelector('[data-relation]');
     if (rel) rel.onchange = () => { s.relation = rel.value; };
 
-    act('Back', () => { s.step = s.turn > 0 ? 'probe' : 'open'; render(); });
-    act('Send it', () => send(), true);
+    act(T('back'), () => { s.step = s.turn > 0 ? 'probe' : 'open'; render(); });
+    act(T('sendIt'), () => send(), true);
     return;
   }
 
   /* ================= sent ================= */
-  $('role').textContent = 'SENT';
-  $('heading').textContent = s.id + ' is with ' + s.dept;
+  $('role').textContent = T('sentRole');
+  $('heading').textContent = s.id + T('isWith') + s.dept;
   $('form').innerHTML = `
     <div class="notice success">
-      <b>You will get an answer by ${esc(s.due)}.</b>
-      <p>That is ${E.SLA_DAYS[s.level]} days, which is the promise for an ${esc(s.level)}. If it passes, your idea shows as overdue to everyone, not only to you.</p>
-      <p>Nothing on this page approves anything. ${esc(s.dept)} screens it; the Council prioritizes.</p>
+      <b>${esc(T('answerBy'))}<span dir="ltr">${esc(s.due)}</span></b>
+      <p>${esc(T('thatIs'))}<span dir="ltr">${E.SLA_DAYS[s.level]}</span>${esc(T('daysPromise') + s.level + T('overdueNote'))}</p>
+      <p>${esc(T('approvesNote') + s.dept + T('screensIt'))}</p>
     </div>
     <div class="endorsements">
-      <div class="end"><small>Department</small><b>${esc(s.dept)}</b></div>
-      <div class="end"><small>Level</small><b>${esc(s.level)}</b></div>
-      <div class="end"><small>Questions asked</small><b>${Object.keys(s.answers).length}</b><p>after the first box</p></div>
+      <div class="end"><small>${esc(T('department'))}</small><b>${esc(s.dept)}</b></div>
+      <div class="end"><small>${esc(T('level'))}</small><b dir="ltr">${esc(s.level)}</b></div>
+      <div class="end"><small>${esc(T('qsAsked'))}</small><b dir="ltr">${Object.keys(s.answers).length}</b><p>${esc(T('afterFirst'))}</p></div>
     </div>`;
-  act('Send another', () => { s = blank(); render(); });
-  act('What happens to it', () => { view = 'mine'; render(); }, true);
+  act(T('sendAnother'), () => { s = blank(); render(); });
+  act(T('whatHappens'), () => { view = 'mine'; render(); }, true);
 }
 
 /* ============================================================
@@ -808,17 +886,17 @@ function renderMine() {
   const mine = register.filter(e => e.submitter === whoAmI);
   const people = [...new Set(register.map(e => e.submitter))];
 
-  $('rid').textContent = 'Signed in as';
+  $('rid').textContent = T('signedAs');
   $('rtitle').textContent = whoAmI;
-  $('status').textContent = mine.length + (mine.length === 1 ? ' idea' : ' ideas');
+  $('status').textContent = mine.length + (mine.length === 1 ? T('idea1') : T('ideaN'));
   $('steps').innerHTML = '';
-  $('role').textContent = 'WHAT HAPPENED TO IT';
-  $('heading').textContent = 'My ideas';
+  $('role').textContent = T('mineRole');
+  $('heading').textContent = T('mineHead');
 
   $('form').innerHTML =
-    `<div class="notice"><b>Nobody should have to ask what happened to their idea.</b>
-       <p>Every idea carries a date by which an answer is owed, and every change of status writes a line here saying what was decided and why. A rejection without a reason is not possible: the reviewer cannot save one.</p></div>`
-    + `<label class="field inline"><span>Look as</span><select id="who">${people.map(p => `<option ${p === whoAmI ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>`
+    `<div class="notice"><b>${esc(T('noBlackHole'))}</b>
+       <p>${esc(T('noBlackWhy'))}</p></div>`
+    + `<label class="field inline"><span>${esc(T('lookAs'))}</span><select id="who">${people.map(p => `<option ${p === whoAmI ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>`
     + (mine.length ? `<div class="reglist">` + mine.map(e => {
         const c = clockFor(e);
         return `<button class="regrow" data-open="${esc(e.id)}">
@@ -855,7 +933,7 @@ function renderRegister() {
 
   $('rid').textContent = 'Every idea, wherever it was sent';
   $('rtitle').textContent = register.length + (register.length === 1 ? ' idea' : ' ideas');
-  $('status').textContent = overdue ? overdue + ' overdue' : 'On time';
+  $('status').textContent = overdue ? overdue + T('overdue') : T('onTime');
   $('steps').innerHTML = '';
   $('role').textContent = 'ONE REGISTER · THIRTEEN DESTINATIONS';
   $('heading').textContent = 'The register';
@@ -866,7 +944,7 @@ function renderRegister() {
        <label class="field inline"><span>Status</span><select id="fs"><option value="">All</option>${E.STATUSES.map(n => `<option ${n === filterStatus ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
        <label class="field inline"><span>Order by</span><select id="so">
          <option value="value" ${sortBy === 'value' ? 'selected' : ''}>Worth doing first</option>
-         <option value="size" ${sortBy === 'size' ? 'selected' : ''}>Size of the problem</option>
+         <option value="size" ${sortBy === 'size' ? 'selected' : ''}>${esc(T('sizeOf'))}</option>
          <option value="due" ${sortBy === 'due' ? 'selected' : ''}>Answer due soonest</option>
          <option value="date" ${sortBy === 'date' ? 'selected' : ''}>Newest</option>
        </select></label>
@@ -920,7 +998,18 @@ function renderEntry() {
          <div class="end"><small>Level</small><b>${esc(E.LEVELS[e.level] ? E.LEVELS[e.level].label : e.level)}</b><p>${esc(e.whyLevel || '')}</p></div>
        </div>`
 
-    + `<div class="notice"><b>In their own words</b><p${rtl(e.problem)}>${esc(e.problem)}</p></div>`
+    + `<div class="notice"><b>${esc(T('inTheirWords'))}</b><p${rtl(e.problem)}>${esc(e.problem)}</p></div>`
+
+    /* What was weak about it, and why - shown HERE, to the person
+       whose job is to judge whether this is reviewable, and not to
+       the submitter, who was only asked the one question it led to.
+       This is the reviewer's own criterion written down, so a
+       decision to send it back is already half-argued. */
+    + ((e.concerns || []).length ? `<div class="notice concerns">
+         <b>${esc(T('weakAt'))}</b>
+         ${e.concerns.map(c => `<p><b>${esc(c.line)}</b> ${esc(c.why)}</p>`).join('')}
+         <small>${esc(T('weakNote'))}</small>
+       </div>` : '')
     + (qa.length ? `<div class="notice"><b>What it asked, and why</b>${qa.map(([q, a]) => `<p><b>${esc(q)}</b>${esc(a)}</p>`).join('')}
          <small>${e.turns || 1} ${e.turns === 1 ? 'round' : 'rounds'}${(e.conceded || []).length ? ' · stopped asking about: ' + e.conceded.map(esc).join(', ') : ''}</small></div>`
        : `<div class="notice"><b>Nothing extra was asked</b><p>The opening description already covered what a reviewer needs.</p></div>`)
@@ -1017,7 +1106,7 @@ function renderBoard() {
 
   $('rid').textContent = 'Illustrative · ' + register.length + ' ideas';
   $('rtitle').textContent = 'The Council view';
-  $('status').textContent = overdue.length ? overdue.length + ' overdue' : 'On time';
+  $('status').textContent = overdue.length ? overdue.length + T('overdue') : T('onTime');
   $('steps').innerHTML = '';
   $('role').textContent = 'WHAT WOULD GO IN FRONT OF THE COUNCIL';
   $('heading').textContent = 'Not how many ideas. What is proven.';
@@ -1103,4 +1192,16 @@ document.querySelectorAll('[data-case]').forEach(b => {
 });
 
 s = blank();
+/* The toggle sets the PAGE. It never touches what somebody typed, and
+   it never overrides the conversation: the moment a person writes
+   Arabic into the first box, setLang points the chrome at Arabic too,
+   whatever this button said before. The button is for reading, not
+   for deciding what language the person speaks. */
+const langBtn = $('lang');
+if (langBtn) langBtn.onclick = () => {
+  setLang(window.I18N.locale === 'ar' ? 'en' : 'ar', true);
+  render();
+};
+
+if (window.I18N) { window.I18N.locale = LANG; window.I18N.paintChrome(); }
 render();

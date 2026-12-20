@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Ideation Portal | Johnson Controls Arabia</title>
+<title data-t="pageTitle">Ideation Portal | Johnson Controls Arabia</title>
 <meta name="description" content="Describe what goes wrong in your own words. The portal asks at most four short questions, works out who owns it and how big it is, looks for anyone who has been here before, and then tells you when you will get an answer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,66 +15,59 @@
 
 <section class="tour">
   <details>
-    <summary>What this does that a form cannot</summary>
+    <summary data-t="tourSum">What this does that a form cannot</summary>
     <div class="tourbody">
       <div>
-        <b>It asks, and then it stops</b>
-        <p>One box, then <b>at most four short questions</b> &mdash; usually fewer, and often
-           none. It reads everything you have written each time, asks only for what is still
-           missing, and stops at a fixed point whether or not it knows everything. What it
-           never got, it hands to the department, who are better placed to ask than a form is.</p>
+        <b data-t="tour1b">It asks, and then it stops</b>
+        <p data-t="tour1p"></p>
       </div>
       <div>
-        <b>It pushes back</b>
-        <p>Describe a solution and it asks for the problem. Say &ldquo;slow&rdquo; with no number
-           and it says so &mdash; because Section&nbsp;01 forbids attributing anything to AI
-           without evidence, and submission is the only moment the baseline can still be caught.
-           One challenge at a time, and you can ignore it.</p>
+        <b data-t="tour2b">It pushes back</b>
+        <p data-t="tour2p"></p>
       </div>
       <div>
-        <b>It looks for you in the register</b>
-        <p>While you write, it searches every idea already submitted and shows anything close,
-           with the words you share. It never merges them: that is a judgement about two
-           people&rsquo;s work, and it belongs to a reviewer.</p>
+        <b data-t="tour3b">It looks for you in the register</b>
+        <p data-t="tour3p"></p>
       </div>
       <div>
-        <b>It comes back</b>
-        <p>Every idea carries a date by which an answer is owed. Every change writes a line
-           saying what was decided and why. A rejection with no reason cannot be saved. This is
-           the part every study says decides whether a programme survives its first year.</p>
+        <b data-t="tour4b">It comes back</b>
+        <p data-t="tour4p"></p>
       </div>
     </div>
   </details>
-  <span>Concept prototype &middot; illustrative examples</span>
-  <div class="cases" aria-label="Demo examples">
-    <button data-case="0"><small>ALREADY IN THE REGISTER</small><b>A wasted trip to site</b><span>Watch it find IDEA-0001</span></button>
-    <button data-case="1"><small>A SOLUTION, NOT A PROBLEM</small><b>&ldquo;We need a dashboard&rdquo;</b><span>Watch it push back</span></button>
-    <button data-case="2"><small>CROSSES DEPARTMENTS</small><b>Enquiries sitting unread</b><span>Answers everything first time</span></button>
+  <span data-t="proto">Concept prototype</span>
+  <div class="cases" data-t-al="demoLabel" aria-label="Demo examples">
+    <button data-case="0"><small data-t="case0s">ALREADY IN THE REGISTER</small><b data-t="case0b">A wasted trip to site</b><span data-t="case0p">Watch it find IDEA-0001</span></button>
+    <button data-case="1"><small data-t="case1s">A SOLUTION, NOT A PROBLEM</small><b data-t="case1b">&ldquo;We need a dashboard&rdquo;</b><span data-t="case1p">Watch it push back</span></button>
+    <button data-case="2"><small data-t="case2s">CROSSES DEPARTMENTS</small><b data-t="case2b">Enquiries sitting unread</b><span data-t="case2p">Answers everything first time</span></button>
   </div>
 </section>
 
 <header>
-  <a href="./" class="brand"><span class="company">JOHNSON CONTROLS ARABIA</span>Ideation Portal</a>
+  <a href="./" class="brand"><span class="company" data-t="company">JOHNSON CONTROLS ARABIA</span><span data-t="brand">Ideation Portal</span></a>
+  <!-- The chrome follows this. The CONVERSATION does not: it follows
+       whatever language the person types in, so a technician writing
+       Arabic is answered in Arabic even with the page left in
+       English. The toggle is for the page, never for the person. -->
+  <button id="lang" class="langtoggle" data-t="langToggle" data-t-al="langToggle">English</button>
 </header>
 
 <main>
 
 <section class="intro">
   <div>
-    <p class="eyebrow">AI &amp; Digital Transformation Council</p>
-    <h1>What goes wrong?</h1>
-    <p>Say it the way you would say it to a colleague. You choose nothing &mdash; not the
-       department, not the system, not the solution. It asks at most four short questions,
-       tells you who owns it and when you will hear back, and then it actually comes back.</p>
+    <p class="eyebrow" data-t="council">AI &amp; Digital Transformation Council</p>
+    <h1 data-t="openHead">What goes wrong?</h1>
+    <p data-t="openLede">Say it the way you would say it to a colleague.</p>
   </div>
 </section>
 
 <div class="tools">
-  <button id="navsubmit" aria-pressed="true">Send an idea</button>
-  <button id="navmine" aria-pressed="false">My ideas</button>
-  <button id="navregister" aria-pressed="false">The register <span id="regcount" class="tag"></span></button>
-  <button id="navboard" aria-pressed="false">Council view</button>
-  <button id="blueprint" aria-expanded="false">How it decides</button>
+  <button id="navsubmit" aria-pressed="true"><span data-t="navSubmit">Send an idea</span></button>
+  <button id="navmine" aria-pressed="false"><span data-t="navMine">My ideas</span></button>
+  <button id="navregister" aria-pressed="false"><span data-t="navRegister">The register</span> <span id="regcount" class="tag"></span></button>
+  <button id="navboard" aria-pressed="false"><span data-t="navBoard">Council view</span></button>
+  <button id="blueprint" aria-expanded="false"><span data-t="navHow">How it decides</span></button>
 </div>
 
 <section id="matrix" hidden>
@@ -160,11 +153,12 @@
   </div>
 </section>
 
-<footer>Johnson Controls Arabia &middot; Ideation Portal &middot; concept prototype, not an approved process</footer>
+<footer data-t="footer">Johnson Controls Arabia &middot; Ideation Portal &middot; concept prototype, not an approved process</footer>
 
 </main>
 
 <script src="config.js"></script>
+<script src="lang.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 <script>

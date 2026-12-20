@@ -1321,6 +1321,24 @@ function render() {
   });
   $('regcount').textContent = register.length;
 
+  /* ==================================================
+     A CHAT HAS NO WIZARD CHROME
+     ==================================================
+     Three headings said the same thing on the opening screen -
+     "What goes wrong?" in the intro, "Tell us what goes wrong" on
+     the record strip, "What goes wrong?" again on the card - and
+     under them sat a four-step rail reading 1. What goes wrong
+     2. A few things back 3. Where it goes 4. Sent, which is the
+     single most form-like thing on the page and the one piece of
+     furniture a chat never has.
+
+     On the reviewer's screens every one of those is doing real
+     work: which idea, what state, what was decided. On the
+     submission flow they are decoration in front of a
+     conversation, so the whole strip goes while he is talking.
+     ================================================== */
+  document.querySelector('.workspace').classList.toggle('chat', view === 'submit');
+
   if (view === 'submit') return renderSubmit();
   if (view === 'mine') return renderMine();
   if (view === 'entry') return renderEntry();

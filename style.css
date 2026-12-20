@@ -1570,3 +1570,19 @@ main > .tour .cases { margin-top: 1rem; }
 /* The lede under the heading said what the portal's own first
    bubble now says, one line further down the same screen. */
 .intro h1 { margin-bottom: .25rem; }
+
+/* ============================================================
+   THE SUBMISSION FLOW IS A CHAT
+   ============================================================
+   Everything hidden here is still rendered and still correct on
+   the reviewer's screens, where it says which idea, what state
+   and what was decided. While somebody is TALKING to the portal
+   it is three repeated headings and a wizard rail standing
+   between them and the box.
+   ============================================================ */
+.workspace.chat .record,
+.workspace.chat .stepsbar,
+.workspace.chat #role,
+.workspace.chat #heading { display: none; }
+
+.workspace.chat .canvas { padding-top: 1.5rem; }

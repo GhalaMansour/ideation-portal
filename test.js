@@ -506,6 +506,17 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
   check('nothing sits above the header', html.indexOf('<header>') < html.indexOf('<section'), true);
   check('the table still opens to the reader', /scrollIntoView/.test(app.slice(app.indexOf("$('blueprint')"))), true);
 
+  /* The wizard rail and the two repeated headings go while he is
+     talking, and come back on the reviewer's screens where they
+     say which idea, what state and what was decided. */
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  check('the chat drops the wizard chrome', /\.workspace\.chat .*#heading \{ display: none/s.test(css), true);
+  check('only the submission flow is a chat',
+        /classList\.toggle\('chat', view === 'submit'\)/.test(app), true);
+  for (const sel of ['.record', '.stepsbar', '#role', '#heading']) {
+    check('"' + sel + '" is hidden in the chat', css.includes('.workspace.chat ' + sel), true);
+  }
+
   check('refusals are spoken, not furniture', /function failSpoken/.test(app), true);
   check('a refusal reads the box he is looking at', /LANG = langOf\(box\.value\)/.test(app), true);
   for (const k of ['errTooShort', 'errNoName', 'errNoDept']) {

@@ -1074,14 +1074,26 @@ function quoteFor(text, re) {
   return '';
 }
 
+/* standalone: does the matched TOKEN mean anything on its own?
+
+   A figure, a named system and a period do: "Forty", "SAP",
+   "every week" each stand up under their label with no sentence
+   round them. A cost or a role does not - the token that matches
+   them is a verb or a bare noun, and "what it costs: waste" is
+   the portal talking nonsense at somebody who just explained
+   their problem.
+
+   So when a clause is already spoken for, only a standalone
+   token may fall back to itself. The rest are dropped: saying
+   nothing about the cost is honest, and saying "waste" is not. */
 const HEARD = [
-  { key: 'rate',   en: 'how often',      ar: '\u0643\u0645 \u0645\u0631\u0629',
+  { key: 'rate', standalone: true,   en: 'how often',      ar: '\u0643\u0645 \u0645\u0631\u0629',
     re: /\b(daily|weekly|monthly|quarterly|every day|every week|every time|each day|a day|a week|a month|month.?end|constantly|hourly)\b/ },
-  { key: 'size',   en: 'how many',       ar: '\u0643\u0645 \u0648\u0627\u062d\u062f',
+  { key: 'size', standalone: true,   en: 'how many',       ar: '\u0643\u0645 \u0648\u0627\u062d\u062f',
     re: new RegExp('\\b(\\d+|' + NUM_WORD + ')\\b') },
-  { key: 'cost',   en: 'what it costs',  ar: '\u0627\u0644\u062a\u0643\u0644\u0641\u0629',
+  { key: 'cost', standalone: false,   en: 'what it costs',  ar: '\u0627\u0644\u062a\u0643\u0644\u0641\u0629',
     re: /\b(lose|lost|wasted|waste|repeat|again|twice|second visit|rework|redo|delay|late|overtime|penalty|sar|riyal)\b/ },
-  { key: 'system', en: 'where it lives', ar: '\u0648\u064a\u0646 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a',
+  { key: 'system', standalone: true, en: 'where it lives', ar: '\u0648\u064a\u0646 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a',
     re: /\b(sap|oracle|erp|crm|excel|spreadsheet|sharepoint|database|portal|mailbox|system)\b/ },
   { key: 'who',    en: 'who it affects', ar: '\u0645\u064a\u0646 \u064a\u062a\u0623\u062b\u0631',
     re: /\b(technician|engineer|operator|supervisor|customer|client|team|staff|employee|everyone)\b/ }
@@ -1148,9 +1160,14 @@ function heardIn(text) {
          fact the reviewer needs. So the first label to reach a
          clause keeps it, and the next falls back to its own word,
          which is short enough to stand beside it. */
-      const quote = taken.indexOf(clause) < 0 ? clause : word;
+      const free = taken.indexOf(clause) < 0;
       taken.push(clause);
-      return { key: h.key, en: h.en, ar: h.ar, word: word, quote: quote };
+      /* Clause is free: show it. Taken, and the token stands on
+         its own: show the token. Taken, and it does not: drop the
+         row. Nothing is better than nonsense under a label. */
+      if (free) return { key: h.key, en: h.en, ar: h.ar, word: word, quote: clause };
+      if (h.standalone) return { key: h.key, en: h.en, ar: h.ar, word: word, quote: word };
+      return null;
     })
     .filter(Boolean);
 }
@@ -1194,8 +1211,8 @@ if (typeof window !== 'undefined') {
     DIMENSIONS, alignOf,
     similarTo, textOf, SIMILAR_AT,
     scoreOf, ownerFor,
-    hasArabic, fold, arShadow, heardIn, quoteFor, clauseAround, leadFor,
+    hasArabic, fold, arShadow, heardIn, quoteFor, clauseAround, leadFor, HEARD,
     SLA_DAYS, dueDate, daysBetween, STATUSES, CLOSED, NEEDS_NOTE
   };
 }
-if (typeof module !== 'undefined') module.exports = { hasArabic, fold, arShadow, heardIn, quoteFor, clauseAround, leadFor, CHALLENGES, DIMENSIONS, SIMILAR_AT, completeness, readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN, SLOT_TOTAL, textOf };
+if (typeof module !== 'undefined') module.exports = { hasArabic, fold, arShadow, heardIn, quoteFor, clauseAround, leadFor, HEARD, CHALLENGES, DIMENSIONS, SIMILAR_AT, completeness, readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN, SLOT_TOTAL, textOf };

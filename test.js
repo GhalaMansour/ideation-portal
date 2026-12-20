@@ -308,6 +308,9 @@ console.log('\nTHE CONVERSATION');
    did not understand. */
 const heardEn = E.heardIn('Technicians phone the office before they travel. About once a week the answer is wrong and we lose a whole day. Forty technicians, and the list is in SAP.');
 const en = k => heardEn.find(h => h.key === k) || {};
+/* The flags live on the engine's own table, so the test reads
+   them from there rather than restating them and drifting. */
+const HEARDOF = k => (E.HEARD || []).find(x => x.key === k);
 check('it hears a rate',       en('rate').word,   'a week');
 check('it hears a figure',     en('size').word,   'Forty');
 check('it hears the system',   en('system').word, 'SAP');
@@ -323,6 +326,17 @@ check('both facts in one sentence survive',
       !!en('size').word && !!en('system').word, true);
 check('the sentence is not printed twice',
       en('size').quote !== en('system').quote, true);
+/* A fallback token has to stand up under its own label. "what it
+   costs: waste" is the portal talking nonsense at somebody who
+   just explained their problem, so that row is dropped instead. */
+const crowded = E.heardIn('\u0623\u0636\u064a\u0639 \u064a\u0648\u0645 \u0643\u0627\u0645\u0644 \u0643\u0644 \u0623\u0633\u0628\u0648\u0639 \u0639\u0644\u0649 \u0637\u0644\u0639\u0627\u062a \u0645\u0627 \u0644\u0647\u0627 \u062f\u0627\u0639\u064a.');
+check('no label is left holding a bare verb',
+      crowded.every(x => x.quote.split(/\s+/).length > 1 || /\d/.test(x.quote)
+                      || (HEARDOF(x.key) || {}).standalone === true), true);
+check('a crowded clause drops the weak label, not the strong one',
+      crowded.some(x => x.key === 'rate'), true);
+check('"what it costs" is not shown as one verb',
+      crowded.every(x => !(x.key === 'cost' && x.quote.split(/\s+/).length === 1)), true);
 
 const heardAr = E.heardIn('\u0645\u0631\u0629 \u0641\u064a \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0627\u0644\u062c\u0648\u0627\u0628 \u064a\u0637\u0644\u0639 \u063a\u0644\u0637 \u0641\u0623\u0636\u064a\u0639 \u064a\u0648\u0645. \u0625\u062d\u0646\u0627 \u0623\u0631\u0628\u0639\u064a\u0646 \u0641\u0646\u064a \u0648\u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0641\u064a \u0633\u0627\u0628.');
 /* The rules matched an English shadow, so what is quoted back must

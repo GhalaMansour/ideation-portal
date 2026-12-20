@@ -1090,10 +1090,98 @@ const HEARD = [
 /* Returns what it picked out, each with the person's own word for it.
    Empty is a real answer and is shown as such: an honest "I did not
    catch much" beats a confident summary of nothing. */
+/* ============================================================
+   QUOTE THE SENTENCE, NOT THE WORD
+   ============================================================
+   quoteFor finds the matching TOKEN, which is all a matcher needs
+   and nothing like what a person needs to read. It produced:
+
+       what it costs    waste
+       who it affects   customer
+
+   from "I lose a full day every week on trips that did not need
+   to happen", which is the portal proving it did not understand
+   rather than proving it did. A wrong reading shown back is worse
+   than no reading at all.
+
+   So take the matched word and open it out to the clause it sits
+   in - between punctuation, capped at ten words around the match
+   so one long sentence does not come back whole.
+   ============================================================ */
+const BREAK = /[.،؛,;!?\n—]/;
+
+function clauseAround(text, word) {
+  const original = String(text || '');
+  const at = original.indexOf(word);
+  if (at < 0 || !word) return word || '';
+
+  const before = original.slice(0, at);
+  const cut = before.search(new RegExp('[' + BREAK.source.slice(1, -1) + '][^' + BREAK.source.slice(1, -1) + ']*$'));
+  const start = cut < 0 ? 0 : cut + 1;
+  const rest = original.slice(at);
+  const endRel = rest.search(BREAK);
+  const end = endRel < 0 ? original.length : at + endRel;
+
+  let clause = original.slice(start, end).trim();
+  const w = clause.split(/\s+/).filter(Boolean);
+  if (w.length > 10) {
+    /* Keep a window around the match rather than the first ten
+       words, or the reason it matched falls off the end. */
+    const idx = Math.max(0, w.findIndex(x => x.indexOf(word) >= 0));
+    const from = Math.max(0, Math.min(idx - 4, w.length - 10));
+    clause = w.slice(from, from + 10).join(' ');
+  }
+  return clause || word;
+}
+
 function heardIn(text) {
+  const taken = [];
   return HEARD
-    .map(h => ({ key: h.key, en: h.en, ar: h.ar, quote: quoteFor(text, h.re) }))
-    .filter(h => h.quote);
+    .map(h => {
+      const word = quoteFor(text, h.re);
+      if (!word) return null;
+      const clause = clauseAround(text, word);
+      /* Two things heard in ONE sentence is common - "we are forty
+         technicians and the list is in SAP" is the headcount and
+         the system at once. Printing that sentence twice under two
+         labels reads as padding, and dropping the second loses a
+         fact the reviewer needs. So the first label to reach a
+         clause keeps it, and the next falls back to its own word,
+         which is short enough to stand beside it. */
+      const quote = taken.indexOf(clause) < 0 ? clause : word;
+      taken.push(clause);
+      return { key: h.key, en: h.en, ar: h.ar, word: word, quote: quote };
+    })
+    .filter(Boolean);
+}
+
+/* ============================================================
+   ASK IN HIS WORDS, NOT FROM A LIST
+   ============================================================
+   Every slot carried one fixed sentence, so the third person to
+   use the portal got the identical question as the first, with
+   nothing of their own in it. That is exactly the fault of the
+   IT request demo this was meant to improve on.
+
+   The question a slot needs is still the question it needs - what
+   that is, is not a matter of phrasing. What changes is that it
+   now opens on something he actually wrote, so he is answering a
+   follow-up rather than filling in field six of eight.
+
+   usedLeads is passed in so a lead is never spent twice: hearing
+   your own sentence read back a second time is worse than not
+   hearing it at all.
+   ============================================================ */
+function leadFor(heard, usedLeads, lang) {
+  if (!heard || !heard.length) return '';
+  const fresh = heard.filter(h => (usedLeads || []).indexOf(h.quote) < 0);
+  if (!fresh.length) return '';
+  /* The longest unused clause: the one carrying the most of what
+     he said, and so the one that best shows it was read. */
+  const pick = fresh.slice().sort((a, b) => b.quote.length - a.quote.length)[0];
+  return lang === 'ar'
+    ? { quote: pick.quote, text: '\u0642\u0644\u062A \u00AB' + pick.quote + '\u00BB \u2014 ' }
+    : { quote: pick.quote, text: 'You said \u201C' + pick.quote + '\u201D \u2014 ' };
 }
 
 if (typeof window !== 'undefined') {
@@ -1106,8 +1194,8 @@ if (typeof window !== 'undefined') {
     DIMENSIONS, alignOf,
     similarTo, textOf, SIMILAR_AT,
     scoreOf, ownerFor,
-    hasArabic, fold, arShadow, heardIn, quoteFor,
+    hasArabic, fold, arShadow, heardIn, quoteFor, clauseAround, leadFor,
     SLA_DAYS, dueDate, daysBetween, STATUSES, CLOSED, NEEDS_NOTE
   };
 }
-if (typeof module !== 'undefined') module.exports = { hasArabic, fold, arShadow, heardIn, quoteFor, CHALLENGES, DIMENSIONS, SIMILAR_AT, completeness, readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN, SLOT_TOTAL, textOf };
+if (typeof module !== 'undefined') module.exports = { hasArabic, fold, arShadow, heardIn, quoteFor, clauseAround, leadFor, CHALLENGES, DIMENSIONS, SIMILAR_AT, completeness, readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN, SLOT_TOTAL, textOf };

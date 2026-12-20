@@ -1586,3 +1586,9 @@ main > .tour .cases { margin-top: 1rem; }
 .workspace.chat #heading { display: none; }
 
 .workspace.chat .canvas { padding-top: 1.5rem; }
+
+/* The person's own sentence, in front of the question it prompted.
+   Lighter than the question so the ASK still reads as the ask, but
+   not so light that it looks like a caption - it is the reason the
+   question is being put. */
+.q .lead { color: #4a5a70; font-weight: 500; }

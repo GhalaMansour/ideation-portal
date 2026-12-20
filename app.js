@@ -222,7 +222,7 @@ let filterDept = '', filterStatus = '', sortBy = 'value';
 function blank() {
   return { id: '', date: today(), submitter: '', problem: '', answers: {},
            turn: 0, transcript: [], shownChallenges: [], challenge: null,
-           probes: [], queue: [], asked: 0, chat: [], heard: [], reflection: '',
+           probes: [], queue: [], asked: 0, chat: [], heard: [], reflection: '', usedLeads: [],
            complete: 0, conceded: [], concerns: [], engine: '', similarHow: 'words',
            dept: '', level: '', why: '', whyLevel: '', align: null, owner: null,
            similar: [], relation: null, score: null,
@@ -429,7 +429,13 @@ async function readTurn() {
   /* Said back before anything is asked. The quotes are the person's
      own words, so a wrong reading is visible at a glance instead of
      hidden inside a fluent paraphrase. */
-  if (!s.chat.length) s.heard = E.heardIn(s.problem);
+  /* Re-read EVERYTHING he has said, every turn - not just the
+     opening box. It used to read the first message once and never
+     again, so a man could answer three questions and the portal
+     would still be showing only what it picked up before he
+     started talking. Nothing he said after the first screen ever
+     appeared, which is most of why it felt like a form. */
+  s.heard = E.heardIn(said);
 
   const ch = E.challengeFor(said, s.shownChallenges);
   s.challenge = ch;
@@ -875,10 +881,19 @@ function renderSubmit() {
     const thread = threadSoFar();
 
     /* --- the one question, and nothing else competing with it --- */
+    /* The question opens on something HE wrote. The slot decides
+       what has to be asked - that is not a matter of phrasing -
+       but a sentence of his own in front of it is the difference
+       between a follow-up and field six of eight. Each lead is
+       spent once: hearing your own words read back twice is worse
+       than not hearing them at all. */
+    const lead = current ? E.leadFor(s.heard, s.usedLeads, LANG) : '';
+    if (lead && lead.quote) s.usedLeads.push(lead.quote);
+
     const question = current ? `
       <div class="bubble portal askrow"${rtl(current.probe)}>
         <small dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">${esc(S('qLabel'))}<span dir="ltr">${askedCount + 1}</span>${esc(S('qOf'))}<span dir="ltr">${E.MAX_TURNS * E.PROBES_PER_TURN}</span></small>
-        <p class="q">${esc(current.probe)}</p>
+        <p class="q">${lead ? `<span class="lead">${esc(lead.text)}</span>` : ''}${esc(current.probe)}</p>
         ${current.decides ? `<small class="hint"${rtl(current.decides) || ' dir="ltr"'}>${esc(current.decides)}</small>` : ''}
       </div>
       <label class="field reply"${rtl(current.probe)}>

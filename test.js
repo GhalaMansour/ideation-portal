@@ -300,20 +300,39 @@ check('safety and permits route to Security in English too',
    ------------------------------------------------------------ */
 console.log('\nTHE CONVERSATION');
 
-/* It quotes the person's OWN word back. A paraphrase from a rules
-   engine would be fluent and sometimes wrong, which is worse. */
+/* It quotes the person's OWN words back. A paraphrase from a rules
+   engine would be fluent and sometimes wrong, which is worse.
+   h.word is the token that matched; h.quote is what a person reads,
+   and that is the CLAUSE the token sits in - "waste" on its own
+   under a label reading "what it costs" is the portal proving it
+   did not understand. */
 const heardEn = E.heardIn('Technicians phone the office before they travel. About once a week the answer is wrong and we lose a whole day. Forty technicians, and the list is in SAP.');
-check('it hears a rate', (heardEn.find(h => h.key === 'rate') || {}).quote, 'a week');
-check('it hears a figure', (heardEn.find(h => h.key === 'size') || {}).quote, 'Forty');
-check('it hears the system', (heardEn.find(h => h.key === 'system') || {}).quote, 'SAP');
+const en = k => heardEn.find(h => h.key === k) || {};
+check('it hears a rate',       en('rate').word,   'a week');
+check('it hears a figure',     en('size').word,   'Forty');
+check('it hears the system',   en('system').word, 'SAP');
+/* And what it shows is the sentence, not the token. */
+check('the rate is quoted in its sentence',
+      en('rate').quote.length > en('rate').word.length && en('rate').quote.includes('a week'), true);
+check('a quote is never longer than ten words',
+      heardEn.every(h => h.quote.split(/\s+/).length <= 10), true);
+/* Two facts in one sentence: the headcount and the system. The
+   first keeps the sentence, the second falls back to its word, so
+   neither is lost and the sentence is not printed twice. */
+check('both facts in one sentence survive',
+      !!en('size').word && !!en('system').word, true);
+check('the sentence is not printed twice',
+      en('size').quote !== en('system').quote, true);
 
 const heardAr = E.heardIn('\u0645\u0631\u0629 \u0641\u064a \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0627\u0644\u062c\u0648\u0627\u0628 \u064a\u0637\u0644\u0639 \u063a\u0644\u0637 \u0641\u0623\u0636\u064a\u0639 \u064a\u0648\u0645. \u0625\u062d\u0646\u0627 \u0623\u0631\u0628\u0639\u064a\u0646 \u0641\u0646\u064a \u0648\u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0641\u064a \u0633\u0627\u0628.');
 /* The rules matched an English shadow, so what is quoted back must
    still be the Arabic the person actually typed. */
 check('Arabic is quoted back in Arabic, not in its shadow',
       heardAr.every(h => /[\u0621-\u064A]/.test(h.quote)), true);
-check('it hears the Arabic figure', (heardAr.find(h => h.key === 'size') || {}).quote, '\u0623\u0631\u0628\u0639\u064a\u0646');
-check('it hears the Arabic system', (heardAr.find(h => h.key === 'system') || {}).quote, '\u0633\u0627\u0628');
+const ar = k => heardAr.find(h => h.key === k) || {};
+check('it hears the Arabic figure', ar('size').word,   '\u0623\u0631\u0628\u0639\u064a\u0646');
+check('it hears the Arabic system', ar('system').word, '\u0633\u0627\u0628');
+check('the Arabic quote carries its sentence', ar('size').quote.includes('\u0623\u0631\u0628\u0639\u064a\u0646'), true);
 check('a description with nothing concrete is heard as nothing',
       E.heardIn('things are slow and it is annoying').length, 0);
 
@@ -516,6 +535,21 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
   for (const sel of ['.record', '.stepsbar', '#role', '#heading']) {
     check('"' + sel + '" is hidden in the chat', css.includes('.workspace.chat ' + sel), true);
   }
+
+    /* The question used to be one fixed sentence per slot, so the
+     third person to use the portal got what the first got, with
+     nothing of their own in it. */
+  const h = E.heardIn('I lose a day every week driving to site. Forty technicians, list is in SAP.');
+  const l1 = E.leadFor(h, [], 'en');
+  check('a question opens on his own words', !!(l1 && l1.text), true);
+  check('the lead is his sentence, not ours', l1.text.includes(l1.quote), true);
+  const l2 = E.leadFor(h, [l1.quote], 'en');
+  check('a lead is never spent twice', l2 && l2.quote !== l1.quote, true);
+  const lAr = E.leadFor(E.heardIn('\u0623\u0636\u064a\u0639 \u064a\u0648\u0645 \u0643\u0644 \u0623\u0633\u0628\u0648\u0639'), [], 'ar');
+  check('the lead follows his language', /[\u0621-\u064A]/.test(lAr ? lAr.text : ''), true);
+  check('nothing to quote means no lead', E.leadFor([], [], 'en'), '');
+  check('the portal re-reads everything every turn',
+        /s\.heard = E\.heardIn\(said\)/.test(app), true);
 
   check('refusals are spoken, not furniture', /function failSpoken/.test(app), true);
   check('a refusal reads the box he is looking at', /LANG = langOf\(box\.value\)/.test(app), true);

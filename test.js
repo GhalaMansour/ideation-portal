@@ -315,10 +315,14 @@ check('it hears a rate',       en('rate').word,   'a week');
 check('it hears a figure',     en('size').word,   'Forty');
 check('it hears the system',   en('system').word, 'SAP');
 /* And what it shows is the sentence, not the token. */
-check('the rate is quoted in its sentence',
-      en('rate').quote.length > en('rate').word.length && en('rate').quote.includes('a week'), true);
-check('a quote is never longer than ten words',
-      heardEn.every(h => h.quote.split(/\s+/).length <= 10), true);
+/* The quote is the clause when there is a clean one to cut, and
+   the token when there is not. A sentence stopped on a
+   conjunction is worse than a bare word, so a clause with no
+   punctuation near it is not quoted at all. */
+check('a quote is a clean clause or a bare token, never a fragment',
+      heardEn.every(h => h.quote.split(/\s+/).length <= 12 && h.quote.includes(h.word)), true);
+check('an unpunctuated run-on is not quoted',
+      E.clauseAround('one two three four five six seven eight nine ten eleven twelve thirteen', 'seven'), '');
 /* Two facts in one sentence: the headcount and the system. The
    first keeps the sentence, the second falls back to its word, so
    neither is lost and the sentence is not printed twice. */
@@ -363,7 +367,12 @@ check('same in Arabic',
 /* The promise in the opening box is "at most four short questions".
    Counting turns instead of questions would let one turn carrying
    two questions quietly spend two of his four. */
-check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
+/* One, while the rules are running. They match keywords against
+   an English shadow, so every question they ask is generic, and
+   four generic questions in a row is what makes it feel like a
+   form. Higher only when a model is reading. */
+check('the rules ask one question', E.MAX_TURNS * E.PROBES_PER_TURN, 1);
+check('a model may ask more', E.MAX_TURNS_AI * E.PROBES_PER_TURN_AI, 4);
 
 /* ------------------------------------------------------------ */
 
@@ -564,6 +573,19 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
   check('nothing to quote means no lead', E.leadFor([], [], 'en'), '');
   check('the portal re-reads everything every turn',
         /s\.heard = E\.heardIn\(said\)/.test(app), true);
+
+  /* Our bookkeeping, off his screen. "Question 1 of 4" and a
+     progress meter tell somebody how long the form is, which is
+     only worth knowing when you are filling in a form. The hint
+     under each question was the reason the question exists,
+     written for us. */
+  const probeFrom = app.indexOf("if (s.step === 'probe')");
+  const probeTo   = app.indexOf("if (s.step === 'decide')");
+  const probe     = app.slice(probeFrom, probeTo > probeFrom ? probeTo : undefined);
+  check('no question counter', /S\('qLabel'\)/.test(probe), false);
+  check('no progress meter',   /meter\(s\.complete/.test(probe), false);
+  check('no reason-for-the-question note', /class="hint"/.test(probe), false);
+  check('the question still opens on his words', /class="lead"/.test(probe), true);
 
   check('refusals are spoken, not furniture', /function failSpoken/.test(app), true);
   check('a refusal reads the box he is looking at', /LANG = langOf\(box\.value\)/.test(app), true);

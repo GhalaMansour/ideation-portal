@@ -86,8 +86,33 @@ const SLOT_TOTAL = SLOTS.reduce((n, s) => n + s.weight, 0);   // 100
    opening box plus four questions. Most ideas finish in one.
    -------------------------------------------------------------------- */
 const COMPLETE_AT = 78;
-const MAX_TURNS = 2;
-const PROBES_PER_TURN = 2;
+/* ============================================================
+   ONE QUESTION, NOT FOUR
+   ============================================================
+   Four was set when the plan was to fill eight slots. But the
+   rules cannot read what somebody wrote - they match keywords
+   against an English shadow - so every question they ask is a
+   generic one, and asking four generic questions in a row is
+   exactly what makes it feel like a form pretending to be a
+   chat.
+
+   No platform we looked at interrogates a submitter. Qmarkets
+   surfaces related work at submission. Ezassi and Ideyate help
+   somebody WRITE their idea. The 2026 write-ups describe turning
+   raw input into a business case AFTER it is submitted. Nobody
+   asks eight questions at the door.
+
+   So: one. If the rules genuinely cannot route without knowing
+   one more thing, they ask for that one thing. Otherwise they
+   take what was written and get out of the way.
+
+   The ceiling is higher when a model is reading, because then
+   the question is written from what the person actually said.
+   ============================================================ */
+const MAX_TURNS = 1;
+const PROBES_PER_TURN = 1;
+const MAX_TURNS_AI = 2;
+const PROBES_PER_TURN_AI = 2;
 
 /* ============================================================
    2. readSlots — what has been said so far
@@ -1089,8 +1114,13 @@ function quoteFor(text, re) {
 const HEARD = [
   { key: 'rate', standalone: true,   en: 'how often',      ar: '\u0643\u0645 \u0645\u0631\u0629',
     re: /\b(daily|weekly|monthly|quarterly|every day|every week|every time|each day|a day|a week|a month|month.?end|constantly|hourly)\b/ },
+  /* "one" is left out on purpose. A reach of one is not a reach,
+     and the word is far more often doing the job of an article -
+     "\u0645\u0643\u0627\u0646 \u0648\u0627\u062d\u062f" is "a single place", not a headcount, and
+     reading it back as "how many: one" is the portal inventing a
+     measurement out of a grammatical particle. */
   { key: 'size', standalone: true,   en: 'how many',       ar: '\u0643\u0645 \u0648\u0627\u062d\u062f',
-    re: new RegExp('\\b(\\d+|' + NUM_WORD + ')\\b') },
+    re: new RegExp('\\b(\\d{2,}|[2-9]|' + NUM_WORD.replace('one|', '') + ')\\b') },
   { key: 'cost', standalone: false,   en: 'what it costs',  ar: '\u0627\u0644\u062a\u0643\u0644\u0641\u0629',
     re: /\b(lose|lost|wasted|waste|repeat|again|twice|second visit|rework|redo|delay|late|overtime|penalty|sar|riyal)\b/ },
   { key: 'system', standalone: true, en: 'where it lives', ar: '\u0648\u064a\u0646 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a',
@@ -1134,16 +1164,16 @@ function clauseAround(text, word) {
   const endRel = rest.search(BREAK);
   const end = endRel < 0 ? original.length : at + endRel;
 
-  let clause = original.slice(start, end).trim();
-  const w = clause.split(/\s+/).filter(Boolean);
-  if (w.length > 10) {
-    /* Keep a window around the match rather than the first ten
-       words, or the reason it matched falls off the end. */
-    const idx = Math.max(0, w.findIndex(x => x.indexOf(word) >= 0));
-    const from = Math.max(0, Math.min(idx - 4, w.length - 10));
-    clause = w.slice(from, from + 10).join(' ');
-  }
-  return clause || word;
+  const clause = original.slice(start, end).trim();
+  /* A clause with no punctuation anywhere near it cannot be cut to
+     length without ending mid-thought. Reading back
+     "...\u0645\u0643\u0627\u0646 \u0648\u0627\u062d\u062f \u064a\u062c\u0645\u0639 \u0627\u0644\u0627\u0641\u0643\u0627\u0631 \u0648\u064a\u0634\u062a\u063a\u0644 \u0639\u0644\u0649 \u0627\u0646\u0647" - a sentence stopped
+     on a conjunction - is worse than quoting nothing, so this
+     returns nothing and the caller drops the row. People writing
+     quickly use almost no punctuation, so this fires often; that
+     is the honest outcome, not a gap to paper over. */
+  if (clause.split(/\s+/).filter(Boolean).length > 12) return '';
+  return clause;
 }
 
 function heardIn(text) {
@@ -1165,7 +1195,11 @@ function heardIn(text) {
       /* Clause is free: show it. Taken, and the token stands on
          its own: show the token. Taken, and it does not: drop the
          row. Nothing is better than nonsense under a label. */
-      if (free) return { key: h.key, en: h.en, ar: h.ar, word: word, quote: clause };
+      if (free && clause) return { key: h.key, en: h.en, ar: h.ar, word: word, quote: clause };
+      /* No usable clause, or the clause belongs to another label:
+         the token has to carry the row by itself or there is no
+         row. An empty quote under a heading is a blank accusation
+         that the portal read something it did not. */
       if (h.standalone) return { key: h.key, en: h.en, ar: h.ar, word: word, quote: word };
       return null;
     })
@@ -1203,7 +1237,7 @@ function leadFor(heard, usedLeads, lang) {
 
 if (typeof window !== 'undefined') {
   window.ENGINE = {
-    SLOTS, SLOT_TOTAL, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN,
+    SLOTS, SLOT_TOTAL, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN, MAX_TURNS_AI, PROBES_PER_TURN_AI,
     readSlots, completeness, nextProbes,
     CHALLENGES, challengeFor,
     DEPARTMENTS, DEPT_NAMES, deptNamed, routeOf,
@@ -1215,4 +1249,4 @@ if (typeof window !== 'undefined') {
     SLA_DAYS, dueDate, daysBetween, STATUSES, CLOSED, NEEDS_NOTE
   };
 }
-if (typeof module !== 'undefined') module.exports = { hasArabic, fold, arShadow, heardIn, quoteFor, clauseAround, leadFor, HEARD, CHALLENGES, DIMENSIONS, SIMILAR_AT, completeness, readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN, SLOT_TOTAL, textOf };
+if (typeof module !== 'undefined') module.exports = { hasArabic, fold, arShadow, heardIn, quoteFor, clauseAround, leadFor, HEARD, CHALLENGES, DIMENSIONS, SIMILAR_AT, completeness, readSlots, nextProbes, similarTo, scoreOf, levelOf, routeOf, alignOf, ownerFor, challengeFor, SLOTS, LEVELS, STATUSES, dueDate, daysBetween, CLOSED, NEEDS_NOTE, DEPARTMENTS, DEPT_NAMES, deptNamed, LEVEL_NAMES, COMPLETE_AT, MAX_TURNS, PROBES_PER_TURN, SLOT_TOTAL, textOf, MAX_TURNS_AI, PROBES_PER_TURN_AI };

@@ -892,9 +892,7 @@ function renderSubmit() {
 
     const question = current ? `
       <div class="bubble portal askrow"${rtl(current.probe)}>
-        <small dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">${esc(S('qLabel'))}<span dir="ltr">${askedCount + 1}</span>${esc(S('qOf'))}<span dir="ltr">${E.MAX_TURNS * E.PROBES_PER_TURN}</span></small>
         <p class="q">${lead ? `<span class="lead">${esc(lead.text)}</span>` : ''}${esc(current.probe)}</p>
-        ${current.decides ? `<small class="hint"${rtl(current.decides) || ' dir="ltr"'}>${esc(current.decides)}</small>` : ''}
       </div>
       <label class="field reply"${rtl(current.probe)}>
         <input data-probe="${esc(current.probe)}" type="text" autofocus
@@ -910,7 +908,14 @@ function renderSubmit() {
        computed from everything he said rather than his first line,
        and "did somebody beat me to this?" is a cheap question to
        answer instead of a reason to close the tab at turn one. */
-    $('form').innerHTML = meter(s.complete, capLeft)
+    /* No counter, no meter, no "this decides the baseline" note.
+       "Question 1 of 4" and "at most 4 questions after this" are
+       OUR bookkeeping - they tell somebody how long the form is,
+       which is only a thing you need to know when you are filling
+       in a form. The hint under each question was the reason the
+       question exists, written for us. A person being asked one
+       thing does not need a progress bar. */
+    $('form').innerHTML = ''
       + thread + question + nudge
       /* The engine tag ("Read by the built-in rules" / "Read by
          Claude") used to sit here. Which engine answered is a fact

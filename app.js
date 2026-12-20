@@ -1332,10 +1332,14 @@ $('navsubmit').onclick = () => { if (!s) s = blank(); view = 'submit'; render();
 $('navmine').onclick = () => { view = 'mine'; render(); };
 $('navregister').onclick = () => { view = 'register'; render(); };
 $('navboard').onclick = () => { view = 'board'; render(); };
+/* The table lives below the conversation now, so unhiding it on
+   its own would open something off-screen with no sign anything
+   happened. Take the reader to it, and bring them back. */
 $('blueprint').onclick = () => {
   const m = $('matrix'), open = m.hidden;
   m.hidden = !open;
   $('blueprint').setAttribute('aria-expanded', open);
+  (open ? m : $('navsubmit')).scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
 const EXAMPLES = [

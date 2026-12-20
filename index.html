@@ -13,6 +13,89 @@
 </head>
 <body>
 
+
+
+<header>
+  <a href="./" class="brand"><span class="company" data-t="company">JOHNSON CONTROLS ARABIA</span><span data-t="brand">Ideation Portal</span></a>
+</header>
+
+<main>
+
+<section class="intro">
+  <div>
+    <p class="eyebrow" data-t="council">AI &amp; Digital Transformation Council</p>
+    <h1 data-t="openHead">What goes wrong?</h1>
+  </div>
+</section>
+
+<div class="tools">
+  <button id="navsubmit" aria-pressed="true"><span data-t="navSubmit">Send an idea</span></button>
+  <button id="navmine" aria-pressed="false"><span data-t="navMine">My ideas</span></button>
+  <button id="navregister" aria-pressed="false"><span data-t="navRegister">The register</span> <span id="regcount" class="tag"></span></button>
+  <button id="navboard" aria-pressed="false"><span data-t="navBoard">Council view</span></button>
+  <button id="blueprint" aria-expanded="false"><span data-t="navHow">How it decides</span></button>
+      <a class="navlink" lang="ar" dir="rtl" href="walkthrough.html">دليل الاستخدام · 4 أمثلة</a>
+</div>
+
+
+
+<section class="workspace">
+  <div class="record">
+    <div>
+      <span id="rid"></span>
+      <h2 id="rtitle"></h2>
+    </div>
+    <span id="status" class="tag"></span>
+  </div>
+  <div class="stepsbar"><ol id="steps"></ol></div>
+  <div class="canvas">
+    <article>
+      <div id="role" class="eyebrow"></div>
+      <h2 id="heading"></h2>
+      <div id="form"></div>
+      <p id="error" role="alert"></p>
+      <div id="actions" class="actions"></div>
+    </article>
+  </div>
+</section>
+
+<footer data-t="footer">Johnson Controls Arabia &middot; Ideation Portal &middot; concept prototype, not an approved process</footer>
+
+
+<!-- ======================================================
+     EVERYTHING BELOW IS FOR SOMEBODY EVALUATING THE PORTAL,
+     NOT FOR SOMEBODY WITH A PROBLEM TO REPORT.
+     It sat ABOVE the conversation, which put the box you
+     type into 2120px down the page - three and a half
+     screens of our explaining ourselves before a technician
+     could say a word. It is after the conversation now.
+     ====================================================== -->
+<section id="matrix" hidden>
+  <h2 data-t="mTitle">How it decides, step by step</h2>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th data-t="mH1"></th><th data-t="mH2"></th><th data-t="mH3"></th></tr>
+      </thead>
+      <tbody>
+        <tr><th data-t="m1a"></th><td data-t="m1b"></td><td data-t="m1c"></td></tr>
+        <tr><th data-t="m2a"></th><td data-t="m2b"></td><td data-t="m2c"></td></tr>
+        <tr><th data-t="m3a"></th><td data-t="m3b"></td><td data-t="m3c"></td></tr>
+        <tr><th data-t="m4a"></th><td data-t="m4b"></td><td data-t="m4c"></td></tr>
+        <tr><th data-t="m5aa"></th><td data-t="m5ab"></td><td data-t="m5ac"></td></tr>
+        <tr><th data-t="m5ba"></th><td data-t="m5bb"></td><td data-t="m5bc"></td></tr>
+        <tr><th data-t="m5ca"></th><td data-t="m5cb"></td><td data-t="m5cc"></td></tr>
+        <tr><th data-t="m5da"></th><td data-t="m5db"></td><td data-t="m5dc"></td></tr>
+        <tr><th data-t="m6a"></th><td data-t="m6b"></td><td data-t="m6c"></td></tr>
+        <tr><th data-t="m7a"></th><td data-t="m7b"></td><td data-t="m7c"></td></tr>
+        <tr><th data-t="m8a"></th><td data-t="m8b"></td><td data-t="m8c"></td></tr>
+        <tr><th data-t="m9a"></th><td data-t="m9b"></td><td data-t="m9c"></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p data-t="mFoot"></p>
+</section>
+
 <section class="tour">
   <details>
     <summary data-t="tourSum">What this does that a form cannot</summary>
@@ -42,78 +125,6 @@
     <button data-case="2"><small data-t="case2s">CROSSES DEPARTMENTS</small><b data-t="case2b">Enquiries sitting unread</b><span data-t="case2p">Answers everything first time</span></button>
   </div>
 </section>
-
-<header>
-  <a href="./" class="brand"><span class="company" data-t="company">JOHNSON CONTROLS ARABIA</span><span data-t="brand">Ideation Portal</span></a>
-</header>
-
-<main>
-
-<section class="intro">
-  <div>
-    <p class="eyebrow" data-t="council">AI &amp; Digital Transformation Council</p>
-    <h1 data-t="openHead">What goes wrong?</h1>
-    <p data-t="openLede">Say it the way you would say it to a colleague.</p>
-  </div>
-</section>
-
-<div class="tools">
-  <button id="navsubmit" aria-pressed="true"><span data-t="navSubmit">Send an idea</span></button>
-  <button id="navmine" aria-pressed="false"><span data-t="navMine">My ideas</span></button>
-  <button id="navregister" aria-pressed="false"><span data-t="navRegister">The register</span> <span id="regcount" class="tag"></span></button>
-  <button id="navboard" aria-pressed="false"><span data-t="navBoard">Council view</span></button>
-  <button id="blueprint" aria-expanded="false"><span data-t="navHow">How it decides</span></button>
-      <a class="navlink" lang="ar" dir="rtl" href="walkthrough.html">دليل الاستخدام · 4 أمثلة</a>
-</div>
-
-<section id="matrix" hidden>
-  <h2 data-t="mTitle">How it decides, step by step</h2>
-  <div class="tablewrap">
-    <table>
-      <thead>
-        <tr><th data-t="mH1"></th><th data-t="mH2"></th><th data-t="mH3"></th></tr>
-      </thead>
-      <tbody>
-        <tr><th data-t="m1a"></th><td data-t="m1b"></td><td data-t="m1c"></td></tr>
-        <tr><th data-t="m2a"></th><td data-t="m2b"></td><td data-t="m2c"></td></tr>
-        <tr><th data-t="m3a"></th><td data-t="m3b"></td><td data-t="m3c"></td></tr>
-        <tr><th data-t="m4a"></th><td data-t="m4b"></td><td data-t="m4c"></td></tr>
-        <tr><th data-t="m5aa"></th><td data-t="m5ab"></td><td data-t="m5ac"></td></tr>
-        <tr><th data-t="m5ba"></th><td data-t="m5bb"></td><td data-t="m5bc"></td></tr>
-        <tr><th data-t="m5ca"></th><td data-t="m5cb"></td><td data-t="m5cc"></td></tr>
-        <tr><th data-t="m5da"></th><td data-t="m5db"></td><td data-t="m5dc"></td></tr>
-        <tr><th data-t="m6a"></th><td data-t="m6b"></td><td data-t="m6c"></td></tr>
-        <tr><th data-t="m7a"></th><td data-t="m7b"></td><td data-t="m7c"></td></tr>
-        <tr><th data-t="m8a"></th><td data-t="m8b"></td><td data-t="m8c"></td></tr>
-        <tr><th data-t="m9a"></th><td data-t="m9b"></td><td data-t="m9c"></td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p data-t="mFoot"></p>
-</section>
-
-<section class="workspace">
-  <div class="record">
-    <div>
-      <span id="rid"></span>
-      <h2 id="rtitle"></h2>
-    </div>
-    <span id="status" class="tag"></span>
-  </div>
-  <div class="stepsbar"><ol id="steps"></ol></div>
-  <div class="canvas">
-    <article>
-      <div id="role" class="eyebrow"></div>
-      <h2 id="heading"></h2>
-      <div id="form"></div>
-      <p id="error" role="alert"></p>
-      <div id="actions" class="actions"></div>
-    </article>
-  </div>
-</section>
-
-<footer data-t="footer">Johnson Controls Arabia &middot; Ideation Portal &middot; concept prototype, not an approved process</footer>
-
 </main>
 
 <script src="config.js"></script>

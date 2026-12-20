@@ -1549,3 +1549,24 @@ label.field.reply input {
   background: #fff;
 }
 label.field.reply input:focus { outline: 0; border-color: var(--ink, #13294b); }
+
+/* ============================================================
+   THE EXPLANATION SITS BELOW THE CONVERSATION
+   ============================================================
+   .tour was the first thing on the page, above even the header,
+   and #matrix sat between the intro and the workspace. Together
+   they put the box you type into 2120px down - three and a half
+   screens of the portal explaining itself before a technician
+   could say a word.
+
+   They are still there, in full, for whoever is evaluating this.
+   They are just no longer in front of the person it was built for.
+   ============================================================ */
+main > #matrix,
+main > .tour { margin-top: 3rem; }
+main > .tour { border-top: 1px solid var(--line, #dde5ef); padding-top: 2rem; }
+main > .tour .cases { margin-top: 1rem; }
+
+/* The lede under the heading said what the portal's own first
+   bubble now says, one line further down the same screen. */
+.intro h1 { margin-bottom: .25rem; }

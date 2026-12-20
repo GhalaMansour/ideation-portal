@@ -496,6 +496,16 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
   check('his name is still asked before sending',
         (app.match(/data-submitter/g) || []).length >= 2, true);
 
+  /* The explanation used to come first: .tour above the header,
+     #matrix between the intro and the workspace. That put the box
+     you type into 2120px down the page. */
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const posWorkspace = html.indexOf('class="workspace"');
+  check('the conversation comes before the tour',  posWorkspace < html.indexOf('class="tour"'), true);
+  check('the conversation comes before the table', posWorkspace < html.indexOf('id="matrix"'), true);
+  check('nothing sits above the header', html.indexOf('<header>') < html.indexOf('<section'), true);
+  check('the table still opens to the reader', /scrollIntoView/.test(app.slice(app.indexOf("$('blueprint')"))), true);
+
   check('refusals are spoken, not furniture', /function failSpoken/.test(app), true);
   check('a refusal reads the box he is looking at', /LANG = langOf\(box\.value\)/.test(app), true);
   for (const k of ['errTooShort', 'errNoName', 'errNoDept']) {

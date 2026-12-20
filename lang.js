@@ -218,6 +218,13 @@
     reflNone:     { en: 'I have read it, but I did not pick up a figure, a system or a rate. That is not a rejection — it means the next answer matters.',
                     ar: 'قرأت كلامك، لكن ما التقطت منه رقم ولا نظام ولا تكرار. هذا مو رفض — بس يعني السؤال الجاي يهم.' },
 
+    willAnswer:   { en: 'You will hear back by ',      ar: 'بيجيك رد قبل ' },
+    willAnswer2:  { en: 'If that date passes, your idea shows as overdue to everyone — not only to you.',
+                    ar: 'لو عدّى هذا التاريخ، فكرتك تبان متأخرة للكل — مو لك بس.' },
+    dupShort:     { en: 'Nothing is merged. You decide, and a reviewer decides again later.',
+                    ar: 'ما يندمج شي. أنت تقرر، والمراجع يقرر مرة ثانية بعدين.' },
+    answersIt:    { en: 'It is with ',                 ar: 'هي عند ' },
+
     /* ---------- the reviewer's record ---------- */
     inTheirWords: { en: 'In their own words',         ar: 'بكلماتهم هم' },
     weakAt:       { en: 'What was weak at intake',    ar: 'وش كان ضعيفاً عند الاستلام' },

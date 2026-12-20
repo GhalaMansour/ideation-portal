@@ -263,36 +263,46 @@ function collect() {
 }
 
 
-/* The meter, the duplicate card and the relation question sit INSIDE
-   the conversation, so they follow the person's language. Navigation,
-   headings and the reviewer's screens stay English until the whole
-   page is localised — a named next step, not a claim. */
-function meterAr(pct, left) {
-  /* Arabic counts in three, not two: one takes the singular with no
-     numeral, two takes the dual with no numeral (سؤالين, never
-     "2 سؤالين"), three and up take the numeral with a plural.
-     Pluralising it the English way printed "على الأكثر 2 سؤالين",
-     which reads the way "at most 2 two-questions" reads in English. */
-  const counted = left === 1 ? 'سؤال واحد'
-                : left === 2 ? 'سؤالين'
-                : left + ' أسئلة';
-  const tail = left > 0
-    ? 'على الأكثر ' + counted + ' بعد هذا.'
-    : 'ما راح يسألك شي ثاني.';
-  return `<div class="meter" dir="rtl" lang="ar" role="img" aria-label="${pct}%">
-      <div class="meterbar"><span style="width:${Math.min(100, pct)}%"></span></div>
-      <div class="meterrow"><b dir="ltr">${pct}%</b> مما يحتاجه المراجع
-        <span>${tail}</span></div>
-    </div>`;
-}
+/* ============================================================
+   The progress bar — the PROMISE, not the score
+   ============================================================
+   It used to read "73% of what a reviewer needs", with the bar
+   filling as he answered.
+
+   That number is our completeness rubric: eight weighted slots that
+   exist so the engine knows which question is worth asking next. It
+   is a grade on his description against a model he has never seen,
+   and it was sitting at the top of his screen the whole way through.
+   A man who writes a clear paragraph and is told he is at 26% has
+   been marked, not helped — and the number cannot even be argued
+   with, because nothing on the page says what the eight slots are.
+
+   The opening box makes exactly one promise: at most four short
+   questions. That is the thing worth showing, because it is the
+   thing he was promised and the thing he can hold us to. The bar
+   now fills on questions ANSWERED against that cap.
+
+   The rubric is not gone. It still chooses every question, still
+   decides when to stop, and still reaches the reviewer. It just
+   stops being shown to the person it is not for.
+   ============================================================ */
 function meter(pct, left) {
-  if (LANG === 'ar') return meterAr(pct, left);
-  return `<div class="meter" role="img" aria-label="${pct}% of what a reviewer needs">
-      <div class="meterbar"><span style="width:${Math.min(100, pct)}%"></span></div>
-      <div class="meterrow"><b>${pct}%</b> of what a reviewer needs
-        <span>${left > 0 ? 'At most ' + left + ' more ' + (left === 1 ? 'question' : 'questions') + ' after this.' : 'Nothing more will be asked.'}</span></div>
+  const cap = E.MAX_TURNS * E.PROBES_PER_TURN;
+  const done = Math.max(0, cap - left);
+  const ar = LANG === 'ar';
+  const counted = ar
+    ? (left === 1 ? 'سؤال واحد' : left === 2 ? 'سؤالين' : left + ' أسئلة')
+    : left + (left === 1 ? ' question' : ' questions');
+  const tail = left > 0
+    ? (ar ? 'على الأكثر ' + counted + ' بعد هذا.' : 'At most ' + counted + ' after this.')
+    : (ar ? 'ما راح يسألك شي ثاني.' : 'Nothing more will be asked.');
+  return `<div class="meter"${ar ? ' dir="rtl" lang="ar"' : ''} role="img" aria-label="${tail}">
+      <div class="meterbar"><span style="width:${Math.round(done / cap * 100)}%"></span></div>
+      <div class="meterrow"><span>${esc(tail)}</span></div>
     </div>`;
 }
+
+
 
 function statusTag(st) {
   const c = ['Scaled', 'Prioritized'].includes(st) ? 'ok'
@@ -516,7 +526,7 @@ function send() {
   const rec = {
     id, date: today(), submitter: s.submitter, dept: s.dept, level: s.level,
     problem: s.problem, answers: s.answers, turns: s.turn, conceded: s.conceded,
-    concerns: s.concerns,
+    concerns: s.concerns, engine: s.engine, complete: s.complete,
     why: s.why, whyLevel: s.whyLevel, align: s.align, owner: s.owner,
     similar: s.similar, relation: s.relation,
     status: 'New', due: E.dueDate(today(), s.level),
@@ -649,23 +659,26 @@ function renderSubmit() {
   /* ---- similar ideas, chapter two ---- */
   const similar = s.similar.length ? `
     <div class="notice similar">
-      <!-- The heading used to live here. The portal now announces
-           this in its own message just above the card, so printing
-           it twice in a row read like a stutter. -->
-      <p${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${LANG === 'ar'
-          ? (s.similarHow === 'meaning'
-              ? '\u0644\u0642\u064a\u062a\u0647\u0627 \u0628\u0645\u0642\u0627\u0631\u0646\u0629 <b>\u0627\u0644\u0645\u0639\u0646\u0649</b>\u060c \u0645\u0648 \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u2014 \u0641\u0645\u0634\u0643\u0644\u0629 \u0645\u0648\u0635\u0648\u0641\u0629 \u0628\u0637\u0631\u064a\u0642\u0629 \u062b\u0627\u0646\u064a\u0629 \u062a\u0644\u0627\u0642\u064a \u062a\u0648\u0623\u0645\u0647\u0627.'
-              : '\u0644\u0642\u064a\u062a\u0647\u0627 \u0628\u0645\u0642\u0627\u0631\u0646\u0629 <b>\u0643\u0644\u0645\u0627\u062a\u0643</b> \u0645\u0639 \u0643\u0644 \u0641\u0643\u0631\u0629 \u0645\u0631\u0633\u0644\u0629 \u0642\u0628\u0644. \u0634\u062e\u0635\u0627\u0646 \u064a\u0648\u0635\u0641\u0627\u0646 \u0646\u0641\u0633 \u0627\u0644\u0645\u0634\u0643\u0644\u0629 \u0628\u0643\u0644\u0645\u0627\u062a \u0645\u062e\u062a\u0644\u0641\u0629 \u0645\u0627 \u064a\u0644\u062a\u0642\u064a\u0627\u0646 \u0643\u0630\u0627 \u2014 \u0630\u0627\u0643 \u064a\u062d\u062a\u0627\u062c \u0627\u0644\u0628\u062d\u062b \u0628\u0627\u0644\u0645\u0639\u0646\u0649.')
-            + ' \u0645\u0627 \u064a\u0646\u062f\u0645\u062c \u0634\u064a \u2014 \u0623\u0646\u062a \u062a\u0642\u0631\u0631\u060c \u0648\u0627\u0644\u0645\u0631\u0627\u062c\u0639 \u064a\u0642\u0631\u0631 \u0645\u0631\u0629 \u062b\u0627\u0646\u064a\u0629 \u0628\u0639\u062f\u064a\u0646.'
-          : (s.similarHow === 'meaning'
-          ? 'Found by comparing <b>what these ideas mean</b>, not the words they use &mdash; so a problem described differently still meets its twin.'
-          : 'Found by comparing <b>the words you used</b> against every idea already submitted. Two people describing one problem in different vocabulary will not meet this way; that needs the meaning search, which runs when the assistant is connected.')
-            + ' Nothing is merged &mdash; you decide, and a reviewer decides again later.'}</p>
+      <!-- This used to explain the retrieval method to him: which
+           search ran, that two people using different words would
+           not meet this way, and that the meaning search needs the
+           assistant connected. That is a note about our machinery.
+           What he needs is one sentence: nothing is merged, and the
+           decision is his. -->
+      <p${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${esc(T('dupShort'))}</p>
       ${s.similar.map(m => `
         <div class="simrow">
-          <div class="simtop"><b>${esc(m.id)}</b> ${statusTag(m.status)}<span>${esc(m.dept)}</span><i>${m.score}% alike</i></div>
+          <!-- The cosine score and the list of overlapping tokens used
+               to print here. They are how the match was FOUND, not
+               what he is being asked. "16% alike" is a number from a
+               model he cannot see, and it invites him to argue with
+               the arithmetic instead of reading the other idea and
+               saying whether it is his problem. Both are kept on the
+               reviewer's record, where arguing with the arithmetic is
+               the actual job. -->
+          <div class="simtop"><b>${esc(m.id)}</b> ${statusTag(m.status)}<span>${esc(m.dept)}</span></div>
           <p${rtl(m.problem)}>${esc(m.problem.slice(0, 190))}${m.problem.length > 190 ? '…' : ''}</p>
-          <small${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>${esc(s.similarHow === 'meaning' ? T('alsoShares') : T('sharedWords'))}: ${m.shared.length ? m.shared.map(w => `<code>${esc(w)}</code>`).join(' ') : `<i>${esc(T('noWords'))}</i>`}</small>
+
         </div>`).join('')}
       <label class="field inline"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}><span>${esc(T('sameThing'))}</span>
         <select data-relation>
@@ -821,7 +834,15 @@ function renderSubmit() {
        answer instead of a reason to close the tab at turn one. */
     $('form').innerHTML = meter(s.complete, capLeft)
       + thread + question + nudge
-      + `<p class="softnote">${engineTag(s.engine)} ${esc(T('noRepeat'))}</p>`;
+      /* The engine tag ("Read by the built-in rules" / "Read by
+         Claude") used to sit here. Which engine answered is a fact
+         about our plumbing: it does not change his question, his
+         answer, or what happens next, and on a bad day it tells him
+         the assistant was down, which is our problem to solve rather
+         than his to worry about. It is still recorded on the entry,
+         where a reviewer comparing routing quality between the two
+         actually needs it. */
+      + `<p class="softnote">${esc(T('noRepeat'))}</p>`;
 
     /* Enter sends, because this is a conversation and a technician on
        a phone should not have to find a button after every answer. */
@@ -851,40 +872,44 @@ function renderSubmit() {
     $('form').innerHTML = meter(s.complete, 0)
       + threadSoFar()
       + says(T('doneLine'))
+
+      /* ---- WHAT HE ACTUALLY NEEDS, AND NOTHING ELSE ----
+         Nine blocks used to stand here. Six of them were ours:
+         the completeness percentage, the size and worth-doing-first
+         numbers with their formulas printed underneath, the
+         confidence grade, the five-item evidence rubric, the
+         paragraph explaining how confidence is computed, the
+         strategic dimension, and the reviewer's own hit rate and
+         median days.
+
+         Every one of those is apparatus - the machinery the Council
+         needs to rank a hundred ideas against each other. None of it
+         changes anything the submitter can do. The score panel was
+         even LABELLED "what a reviewer will see", which is the page
+         admitting out loud that it was showing him somebody else's
+         screen. Printing a rubric at a man who just described a
+         problem tells him he is being marked, and the figure cannot
+         be argued with because nothing says what it is made of.
+
+         Nothing is lost: all of it is computed, all of it is saved,
+         and all of it is on the reviewer's record, which is the
+         screen it was always for.
+
+         What is left is the four things that concern HIM:
+           where it went, so he can tell us if that is wrong
+           who will answer, and by when
+           whether somebody beat him to it
+           the controls to correct any of it
+      */
       + `<div class="bubble portal card"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>
          <div class="endorsements">
-           <div class="end"><small>${esc(T('department'))}</small><b>${esc(s.dept || T('notIdent'))}</b><p>${esc(s.why || T('noDeptWhy'))}</p>
+           <div class="end"><small>${esc(T('department'))}</small><b>${esc(s.dept || T('notIdent'))}</b>
+             <p>${esc(s.why || T('noDeptWhy'))}</p>
              ${s.rival ? `<small class="rival">${esc(s.rival + T('rivalWas'))}</small>` : ''}</div>
-           <div class="end"><small>${esc(T('techLevel'))}</small><b>${esc(E.LEVELS[s.level] ? ask(E.LEVELS[s.level], 'label') : s.level)}</b><p>${esc(s.whyLevel)}</p></div>
-         </div>`
+           <div class="end"><small>${esc(T('answerBy').trim())}</small><b dir="ltr">${esc(E.dueDate(today(), s.level))}</b>
+             <p>${esc(T('willAnswer2'))}</p></div>
+         </div></div>`
 
-      /* Strategic alignment, said to the submitter. The reviews say
-         no major platform does this; §02 asks for it. */
-      + `<div class="notice align"><b>${s.align && s.align.name ? esc(T('serves') + ask(s.align, 'name')) : esc(T('noAlign'))}</b>
-           <p>${esc(s.align ? ask(s.align, 'line') : '')}</p></div>`
-
-      /* Expert routing from evaluation history. Also absent from the
-         platforms; also what §03 asks for. */
-      + (s.owner ? `<div class="notice owner"><b>${esc(T('goesTo') + s.owner.name)}</b><p>${esc(ask(s.owner, 'line'))}</p>
-           <small>${esc(T('fromHistory') + (s.dept || '') + T('fromHistory2'))}</small></div>`
-         : `<div class="notice"><b>${esc((s.dept || T('department')) + T('noRecord'))}</b><p>${esc(T('noRecordWhy'))}</p></div>`)
-      + `</div>`
-      + says(T('scoreLine'))
-      + `<div class="bubble portal card"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>`
-
-      /* The score, with confidence computed rather than guessed. */
-      + `<div class="notice score">
-           <b>${esc(T('reviewerSees'))}</b>
-           <div class="scorerow">
-             <div><small>${esc(T('sizeOf'))}</small><b dir="ltr">${sc.size ?? '—'}</b><i>${esc(T('sizeFormula'))}</i></div>
-             <div><small>${esc(T('worthFirst'))}</small><b dir="ltr">${sc.value ?? '—'}</b><i>${esc(T('worthFormula') + s.level)}</i></div>
-             <div class="conf ${conf >= 70 ? 'ok' : conf >= 45 ? 'warn' : 'late'}"><small>${esc(T('evidence'))}</small><b dir="ltr">${conf}%</b><i>${esc(ask(sc, 'grade') || '')}</i></div>
-           </div>
-           <p>${esc(T('confNote'))}</p>
-           <ul class="ev">${(sc.evidence || []).map(x => `<li class="${x.got ? 'got' : 'not'}">${esc(x.got ? ask(x, 'have') : ask(x, 'missing'))}</li>`).join('')}</ul>
-         </div>`
-
-      + `</div>`
       + (similar ? says(T('dupLine')) + `<div class="bubble portal card"${LANG === 'ar' ? ' dir="rtl" lang="ar"' : ''}>` + similar + `</div>` : '')
       + says(T('checkLine'))
       + `<label class="field"><span>${esc(T('wrongDept'))}</span>
@@ -892,13 +917,11 @@ function renderSubmit() {
       + `<label class="field"><span>${esc(T('wrongLevel'))}</span>
            <select data-level>${E.LEVEL_NAMES.map(n => `<option value="${esc(n)}" ${n === s.level ? 'selected' : ''}>${esc(ask(E.LEVELS[n], 'label'))}</option>`).join('')}</select></label>`
       + `<label class="field"><span>${esc(T('nameField'))}</span>
-           <input data-submitter type="text" value="${esc(s.submitter)}" placeholder="${esc(T('namePlace'))}"></label>`
-      + (s.conceded.length ? `<div class="notice"><b>${esc(T('stoppedAsk'))}</b>
-           <p${rtl(LANG === 'ar' ? 'ا' : '')}>${s.conceded.map(k => esc(ask(E.SLOTS.find(x => x.key === k) || {}, 'probe') || k)).join(' ')}</p>
-           <small>${esc(T('handedTo') + (s.dept || T('department')) + T('handedWhy'))}</small></div>` : '');
+           <input data-submitter type="text" value="${esc(s.submitter)}" placeholder="${esc(T('namePlace'))}"></label>`;
 
     const rel = document.querySelector('[data-relation]');
     if (rel) rel.onchange = () => { s.relation = rel.value; };
+
 
     act(T('back'), () => { s.step = s.turn > 0 ? 'probe' : 'open'; render(); });
     act(T('sendIt'), () => send(), true);
@@ -1059,6 +1082,18 @@ function renderEntry() {
        the submitter, who was only asked the one question it led to.
        This is the reviewer's own criterion written down, so a
        decision to send it back is already half-argued. */
+    /* Everything taken off the submitter's screen surfaces here, on
+       the screen it was always for. The completeness figure and the
+       engine that answered are part of judging how much weight the
+       routing deserves, so a reviewer looking at a thin entry can
+       see it was thin at intake rather than mishandled afterwards. */
+    + `<div class="notice"><b>At intake</b>
+         <p>Description was <b>${(e.complete != null ? e.complete
+              : E.completeness(E.readSlots([e.problem].concat(Object.values(e.answers || {})).join(' '))))}%</b> of what a reviewer needs.
+            ${(e.answers && Object.keys(e.answers).length) || 0} of ${E.MAX_TURNS * E.PROBES_PER_TURN} questions were answered.
+            Read by ${esc(e.engine === 'ai' ? 'the assistant' : e.engine === 'fallback' ? 'the built-in rules, after the assistant could not be reached' : 'the built-in rules')}.</p>
+       </div>`
+
     + ((e.concerns || []).length ? `<div class="notice concerns">
          <b>${esc(T('weakAt'))}</b>
          ${e.concerns.map(c => `<p><b>${esc(c.line)}</b> ${esc(c.why)}</p>`).join('')}

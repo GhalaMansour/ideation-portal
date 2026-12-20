@@ -393,5 +393,58 @@ check('the cap is four questions', E.MAX_TURNS * E.PROBES_PER_TURN, 4);
         sc.evidence.every(x => x.haveAr && x.missingAr), true);
 })();
 
+/* ============================================================
+   SECTION 13 — THE LINE BETWEEN HIS SCREEN AND OURS
+   ============================================================
+   The submitter's screen kept drifting back toward the reviewer's,
+   a block at a time, because every one of those blocks is genuinely
+   interesting - to us. This reads app.js and fails if any of the
+   apparatus reappears in the submission flow.
+
+   Reading the source rather than a rendered page is deliberate: the
+   failure mode is somebody adding a line, not a render going wrong,
+   and a source check catches it the moment it is typed.
+   ============================================================ */
+(function () {
+  const fs = require('fs');
+  const src = fs.readFileSync(require('path').join(__dirname, 'app.js'), 'utf8');
+
+  /* The submission flow is everything from the opening box to the
+     send; the reviewer's screens are the functions after it. */
+  const from = src.indexOf("if (s.step === 'open')");
+  const to   = src.indexOf('function renderMine');
+  const his  = src.slice(from, to);
+  const ours = src.slice(to);
+
+  console.log('\n--- THE APPARATUS IS NOT ON HIS SCREEN ---');
+  const banned = [
+    ['the completeness percentage', /of what a reviewer needs/],
+    ['the score formulas',          /reach .{0,3} impact|sizeFormula|worthFormula/],
+    ['the evidence rubric',         /class="ev"/],
+    ['the confidence explanation',  /confNote/],
+    ['the match percentage',        /% alike/],
+    ['the overlapping tokens',      /sharedWords|alsoShares/],
+    ['the engine tag',              /engineTag\(/],
+    ["the reviewer's hit rate",     /fromHistory/]
+  ];
+  for (const [what, re] of banned) check(what + ' is gone', re.test(his), false);
+
+  console.log('\n--- BUT NONE OF IT WAS THROWN AWAY ---');
+  const kept = [
+    ['the score',            /class="notice score"/],
+    ['the evidence rubric',  /class="ev"/],
+    ['the dimension',        /Serves \$\{esc\(e\.align/],
+    ['what was weak',        /weakAt/],
+    ['the intake figures',   /At intake/]
+  ];
+  for (const [what, re] of kept) check(what + " is on the reviewer's record", re.test(ours), true);
+
+  /* And it must still be SAVED, or the record has nothing to show. */
+  check('the entry carries the engine',       /engine: s\.engine/.test(src), true);
+  check('the entry carries completeness',     /complete: s\.complete/.test(src), true);
+  check('the entry carries what was weak',    /concerns: s\.concerns/.test(src), true);
+})();
+
+
 console.log('\n' + (fail ? '\u2716 ' + fail + ' FAILED, ' + pass + ' passed\n' : '\u2714 all ' + pass + ' passed\n'));
 if (fail) { console.log(bad.join('\n\n') + '\n'); process.exit(1); }

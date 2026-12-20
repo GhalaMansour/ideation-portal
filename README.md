@@ -109,6 +109,51 @@ names for itself, and a reviewer and a technician saying "Service"
 should be saying the same word. So do `L1/L2/L3`, for the same reason —
 the Council's paper calls them that.
 
+## The line between his screen and ours
+
+The submitter's result screen had nine blocks on it. **Six were ours.**
+
+The completeness percentage. The size and worth-doing-first numbers
+with their formulas printed underneath. The confidence grade. The
+five-item evidence rubric. The paragraph explaining how confidence is
+computed. The strategic dimension. The reviewer's own hit rate and
+median days. The cosine match score. The list of overlapping tokens.
+Which engine read it.
+
+Every one of those is **apparatus** — the machinery the Council needs
+to rank a hundred ideas against each other. None of it changes
+anything the submitter can do about anything. The score panel was even
+labelled *"what a reviewer will see"*, which is the page admitting out
+loud that it was showing him somebody else's screen.
+
+Printing a rubric at a man who just described a problem tells him he
+is being marked, and the figure cannot be argued with, because nothing
+on the page says what it is made of.
+
+**Nothing was deleted.** It is all still computed, all still saved,
+and all on the reviewer's record — the screen it was always for, plus
+a new "At intake" block carrying the completeness figure, how many
+questions were answered, and which engine read it.
+
+What is left on his screen is four things:
+
+| | |
+|---|---|
+| **Where it went** | so he can tell us if that is wrong |
+| **When he will hear back** | and what happens if that date passes |
+| **Whether somebody beat him to it** | so he can say "same thing" |
+| **The controls to correct any of it** | |
+
+The progress bar changed for the same reason. It read *"73% of what a
+reviewer needs"* — our eight-slot rubric, as a grade. It now shows the
+one promise the opening box makes: **at most four short questions**,
+filling on questions answered. The rubric still chooses every
+question and still decides when to stop. It just stopped being shown
+to the person it is not for.
+
+Section 13 of the test file reads `app.js` and fails if any of it
+reappears in the submission flow, or disappears from the reviewer's.
+
 ## What it does not show the submitter
 
 It used to print a verdict at him, with our reasoning underneath:

@@ -1487,3 +1487,17 @@ header { display: flex; align-items: center; gap: 1rem; }
    department name in the middle of a quiet sentence. */
 [dir="rtl"] small, [dir="rtl"] .eyebrow, [dir="rtl"] .end small,
 [dir="rtl"] .notice small, [dir="rtl"] .bubble small { text-transform: none; }
+
+/* The walkthrough is the one Arabic thing in an English interface,
+   on purpose: it explains the product to the people deciding about
+   it, and they are not the product's users. Marked as Arabic so the
+   browser renders it right inside an LTR page. */
+a.navlink {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .55rem 1rem; border-radius: 2rem;
+  border: 1px solid var(--line, #dde5ef); background: #fff;
+  color: var(--ink, #13294b); text-decoration: none;
+  font-size: .92rem; font-weight: 600;
+  direction: rtl; unicode-bidi: isolate;
+}
+a.navlink:hover { border-color: #13294b; }

@@ -1684,10 +1684,13 @@ header{ display:flex; align-items:center; justify-content:space-between; gap:var
 }
 .topnav button[aria-pressed="true"] .tag{ background:#8fd3ef; color:var(--navy-800); }
 
-/* Not navigation: an explanation that opens in place, and a link
-   to another page. Quiet text, so they stop competing with the
-   four destinations that moved up into the bar. */
-.pagelinks{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--s4); margin:0 0 var(--s5); }
+/* Not navigation: a disclosure that opens the table below it, and
+   a link to another page that now sits in the footer with the
+   rest of the page-level text. Keeping a row above the card for
+   these left one orphan link floating under the header on every
+   live visit, since live-chat.js hides the toggle there. */
+.disclose{ margin:0 0 var(--s4); }
+footer{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s3); }
 .linky{
   appearance:none; background:none; border:0; padding:0; cursor:pointer;
   font:inherit; font-size:14px; color:var(--blue-700); text-decoration:underline;

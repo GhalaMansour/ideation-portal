@@ -14,8 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Source+Sans+3:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=55">
-<link rel="stylesheet" href="live-chat.css?v=55">
+<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="live-chat.css?v=56">
 </head>
 <body>
 
@@ -48,14 +48,7 @@
   </div>
 </section>
 
-<!-- What is left is not navigation. "How it decides" opens an
-     explanation in place, and the walkthrough is another page.
-     Both are quiet text now, so neither competes with the four
-     destinations above. -->
-<div class="pagelinks">
-  <button id="blueprint" class="linky" aria-expanded="false"><span data-t="navHow">How it decides</span></button>
-  <a class="linky" lang="ar" dir="rtl" href="walkthrough.html">دليل الاستخدام · 4 أمثلة</a>
-</div>
+
 
 
 
@@ -79,7 +72,10 @@
   </div>
 </section>
 
-<footer data-t="footer">Johnson Controls Arabia &middot; Ideation Portal &middot; concept prototype, not an approved process</footer>
+<footer>
+  <span data-t="footer">Johnson Controls Arabia &middot; Ideation Portal &middot; concept prototype, not an approved process</span>
+  <a class="linky" lang="ar" dir="rtl" href="walkthrough.html">دليل الاستخدام · 4 أمثلة</a>
+</footer>
 
 
 <!-- ======================================================
@@ -90,6 +86,13 @@
      screens of our explaining ourselves before a technician
      could say a word. It is after the conversation now.
      ====================================================== -->
+<!-- The toggle sits against the table it opens, not in a row of
+     its own above the card. live-chat.js hides both on the live
+     conversation flow, so on that path neither appears at all -
+     which is exactly why a row kept for this button left a single
+     orphan link floating under the header. -->
+<p class="disclose"><button id="blueprint" class="linky" aria-expanded="false"><span data-t="navHow">How it decides</span></button></p>
+
 <section id="matrix" hidden>
   <h2 data-t="mTitle">How it decides, step by step</h2>
   <div class="tablewrap">
@@ -147,13 +150,13 @@
 </section>
 </main>
 
-<script src="config.js?v=55"></script>
-<script src="lang.js?v=55"></script>
-<script src="engine.js?v=55"></script>
-<script src="app.js?v=55"></script>
-<script src="trial-domain.js?v=55"></script>
-<script src="live-chat.js?v=55"></script>
-<script src="live-review.js?v=55"></script>
+<script src="config.js?v=56"></script>
+<script src="lang.js?v=56"></script>
+<script src="engine.js?v=56"></script>
+<script src="app.js?v=56"></script>
+<script src="trial-domain.js?v=56"></script>
+<script src="live-chat.js?v=56"></script>
+<script src="live-review.js?v=56"></script>
 <script>
 /* Motion layer. Watches the DOM app.js renders and plays entrance
    choreography. Adds no behaviour and never gates state on an

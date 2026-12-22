@@ -452,6 +452,15 @@ test('the destinations are in the header, and only the destinations', () => {
   assert.ok(!head.includes('blueprint'), 'the disclosure toggle is not a destination');
   assert.ok(!head.includes('walkthrough.html'), 'nor is another page');
   assert.ok(!/class="tools"/.test(html), 'and the floating pill row is gone');
+  /* Nor a replacement row for it. live-chat.js hides #blueprint on
+     the live flow, so a row kept above the card for that button
+     showed one orphan link under the header on every visit. The
+     toggle sits against its table; the link is in the footer. */
+  assert.ok(!/class="pagelinks"/.test(html), 'and no row took its place');
+  const foot = (html.match(/<footer[\s\S]*?<\/footer>/) || [''])[0];
+  assert.ok(/walkthrough\.html/.test(foot), 'the walkthrough link is page-level text');
+  const i = html.indexOf('id="blueprint"'), j = html.indexOf('id="matrix"');
+  assert.ok(i > 0 && j > i && j - i < 700, 'the toggle sits against the table it opens');
 });
 test('closing the explanation returns to the control that opened it', () => {
   const js = fs.readFileSync(__dirname + '/app.js', 'utf8');

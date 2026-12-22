@@ -1,4 +1,6 @@
-/* Real conversation UI. No keyword fallback or simulated model responses. */
+/* Real conversation UI. No keyword fallback or simulated model
+   responses, and no code at the door: whoever opens the link talks
+   to the model. */
 (function () {
   'use strict';
   const endpoint = window.DEMO_CONFIG?.aiEndpoint?.replace(/\/+$/,'') || '';
@@ -10,8 +12,6 @@
      notice saying the assistant is not connected - the one thing a
      link you hand to somebody must never do. */
   if (!endpoint) return;
-  const tokenKey = 'ideation-trial-access';
-  let token = ''; try { token=sessionStorage.getItem(tokenKey)||''; } catch {}
   let state;
   const fresh = () => ({messages:[],draft:null,assessment:null,meta:null,text:'',busy:false,error:'',retryMode:null,saved:null,name:'',similar:[],versions:[],searchState:'idle'});
   state=fresh();
@@ -36,8 +36,7 @@
     // Explicit draft request is a user action, not fabricated employee evidence.
     if(messages.at(-1)?.role!=='user')messages.push({role:'user',content:say('Please prepare the draft from what I have shared.','جهّز المسودة من المعلومات اللي قلتها.')});
     try {
-      const r=await fetch(endpoint+'/turn',{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':token},signal:AbortSignal.timeout(80000),body:JSON.stringify({messages,mode})});
-      if(r.status===401){token='';try{sessionStorage.removeItem(tokenKey);}catch{}throw Error('access');}
+      const r=await fetch(endpoint+'/turn',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(80000),body:JSON.stringify({messages,mode})});
       if(!r.ok)throw Error('unavailable');
       const result=await r.json();
       if(!['ask','draft'].includes(result.action)||!result.draft||!result.assessment||!result.meta?.model||typeof result.message!=='string')throw Error('invalid_response');
@@ -65,7 +64,7 @@
     state.searchState='loading';state.busy=true;paint();
     try{
       const candidates=register.slice(0,96).map(e=>({id:e.id,text:e.problem}));
-      const r=await fetch(endpoint+'/related',{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':token},signal:AbortSignal.timeout(80000),body:JSON.stringify({fictionalTrial:true,query:[state.draft.situation,state.draft.proposal].join('\n'),candidates})});
+      const r=await fetch(endpoint+'/related',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(80000),body:JSON.stringify({fictionalTrial:true,query:[state.draft.situation,state.draft.proposal].join('\n'),candidates})});
       if(!r.ok)throw Error('search');const out=await r.json();if(!Array.isArray(out.matches))throw Error('search');
       state.similar=out.matches.filter(x=>candidates.some(c=>c.id===x.id));state.searchState='done';
     }catch{state.searchState='error';}finally{state.busy=false;paint();}
@@ -89,10 +88,6 @@
     document.querySelector('.workspace').classList.add('live-workspace');
     const intro=document.querySelector('.intro');if(intro)intro.hidden=true;
     const scaffold=`<div class="live-top"><div><span class="live-kicker">IDEATION</span><h2>A better way starts here.</h2></div><button id="live-new" class="quiet" type="button">New conversation</button></div>`;
-    if(!token){
-      $('form').innerHTML=scaffold+`<div class="live-access"><h3>Welcome to the private trial</h3><p>Enter your trial code to start a conversation.</p><label for="live-access-code">Trial code</label><input id="live-access-code" type="password" autocomplete="off"><button id="live-unlock" class="primary">Continue</button><p>This trial saves proposals in your browser. Use fictional examples.</p></div>`;
-      $('live-unlock').onclick=()=>{token=$('live-access-code').value.trim();if(!token)return;try{sessionStorage.setItem(tokenKey,token);}catch{}paint();};bindNew();return;
-    }
     const welcome=state.messages.length?'':`<div class="live-welcome"><span class="live-avatar" aria-hidden="true">✦</span><h3>What would you like to improve?</h3><p>A problem you’ve noticed. An idea you’d like to explore.<br>Tell me where you’d like to start.</p></div>`;
     const thread=state.messages.map(m=>bubble(m.role,m.content)).join('');
     const pending=state.busy?`<div class="live-pending" role="status">${say('Thinking about your idea…','أراجع فكرتك…')}</div>`:'';

@@ -27,18 +27,29 @@ export function createWorker(upstream=fetch) {
   return {async fetch(request,env){
     const origin=request.headers.get('Origin');
     const allowed=(env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
-    const headers={'Vary':'Origin','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Demo-Token'};
+    const headers={'Vary':'Origin','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
     if(origin&&allowed.includes(origin))headers['Access-Control-Allow-Origin']=origin;
     const path=new URL(request.url).pathname.replace(/\/+$/,'')||'/';
     const model=env.MODEL||DEFAULT_MODEL;
     const cloudflare=model.startsWith('@cf/');
-    if(request.method==='GET'&&path==='/health')return json({version:VERSION,configured:!!((cloudflare?env.AI:env.ANTHROPIC_API_KEY)&&env.DEMO_ACCESS_TOKEN),model},200,headers);
+    if(request.method==='GET'&&path==='/health')return json({version:VERSION,configured:!!(cloudflare?env.AI:env.ANTHROPIC_API_KEY),model},200,headers);
     if(origin&&!allowed.includes(origin))return json({error:'origin_not_allowed'},403,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
     if(request.method!=='POST'||!['/','/turn','/similar','/related'].includes(path))return json({error:'not_found'},404,headers);
-    // Trial access is server-side. CORS alone cannot protect a paid endpoint.
-    if(!env.DEMO_ACCESS_TOKEN)return json({error:'access_not_configured'},503,headers);
-    if(request.headers.get('X-Demo-Token')!==env.DEMO_ACCESS_TOKEN)return json({error:'access_required'},401,headers);
+    /* OPEN BY DECISION. Anybody with the link uses it, with no code
+       and no cap, because that is what it is for: a link you hand to
+       a colleague has to work when they open it.
+
+       What that means, written down because it is not reversible by
+       accident: every turn here is paid out of a personal Claude
+       balance, and nothing in this worker now stands between the
+       link and that balance. The protection moved to the only place
+       that can hold it without touching anybody's experience - a
+       spend cap on the account itself.
+
+       ALLOWED_ORIGINS stays. It is not a gate on people; it stops
+       another website from calling this endpoint from its own pages,
+       and it costs a visitor nothing. */
     let input;try{input=await readBody(request);}catch(e){return json({error:e.message==='payload_too_large'?'payload_too_large':'invalid_json'},e.message==='payload_too_large'?413:400,headers);}
     if(path==='/similar'){try{return json(await similar(input,env),200,headers);}catch{return json({error:'similarity_unavailable'},502,headers);}}
     if(path==='/related'){

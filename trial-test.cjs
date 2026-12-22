@@ -15,14 +15,16 @@ test('a reply does not stop a later promised review clock',()=>assert.equal(T.me
 test('missing date does not become overdue',()=>assert.equal(T.metrics([e],'2026-12-21').overdue,0));
 
 /* ============================================================
-   WHICH FRONT DOOR
+   ONE DOOR, NO CODE
    ============================================================
-   Two doors that must not behave alike. The public link is free
-   and codeless so it can be handed to anybody; the worker's own
-   URL is the paid trial and asks for a code. If the public link
-   ever points at the worker, every visitor meets a code screen
-   where a working demo used to be - and if the gate were removed
-   instead, every visitor could spend a personal balance.
+   Whoever opens the link talks to the model. The split into a
+   free public door and a gated trial door existed only to keep a
+   shared code off the public link; the code is gone, so a second
+   door would just serve the weaker rules flow to people who came
+   for the real thing.
+
+   These checks guard what is left: no code screen anywhere, no
+   host served a dead notice, and no key or token in the files.
    ============================================================ */
 const fs = require('node:fs');
 function endpointFor(hostname) {
@@ -30,29 +32,25 @@ function endpointFor(hostname) {
   new Function('window', fs.readFileSync(__dirname + '/config.js', 'utf8'))(sandbox.window);
   return sandbox.window.DEMO_CONFIG.aiEndpoint;
 }
-test('the public site stays free and codeless', () => {
-  assert.equal(endpointFor('ghalamansour.github.io'), '');
-});
-test('every deployment of the worker talks to itself', () => {
-  assert.equal(endpointFor('jca-ideation-live.ghalamansour.workers.dev'),
-               'https://jca-ideation-live.ghalamansour.workers.dev');
-  assert.equal(endpointFor('audit-jca-ideation-live.ghalamansour.workers.dev'),
-               'https://audit-jca-ideation-live.ghalamansour.workers.dev');
-});
-test('a lookalike host cannot reach the paid endpoint', () => {
-  for (const h of ['notworkers.dev', 'workers.dev.evil.com', 'localhost', '127.0.0.1']) {
-    assert.equal(endpointFor(h), '', h + ' must not be paid');
+test('every visitor reaches the model', () => {
+  for (const h of ['ghalamansour.github.io', 'localhost', '127.0.0.1']) {
+    assert.equal(endpointFor(h), 'https://jca-ideation-live.ghalamansour.workers.dev', h);
   }
 });
-test('no endpoint and no key are written into the repository', () => {
-  const config = fs.readFileSync(__dirname + '/config.js', 'utf8');
-  assert.ok(!/sk-ant|ANTHROPIC_API_KEY/.test(config), 'no key material in config');
-  assert.ok(!/aiEndpoint: *['"]http/.test(config), 'no endpoint hardcoded for every host');
+test('a deployment of the worker talks to itself', () => {
+  for (const h of ['jca-ideation-live', 'audit-jca-ideation-live']) {
+    const host = h + '.ghalamansour.workers.dev';
+    assert.equal(endpointFor(host), 'https://' + host);
+  }
 });
-test('with no endpoint the conversation UI installs nothing', () => {
+test('nobody is asked for a code', () => {
   const chat = fs.readFileSync(__dirname + '/live-chat.js', 'utf8');
-  assert.ok(/if \(!endpoint\) return;/.test(chat),
-            'live-chat must stand down so app.js keeps the public flow');
-  assert.ok(!/not connected yet/.test(chat),
-            'the public link must never show a "not connected" notice');
+  assert.ok(!/live-access-code|X-Demo-Token|tokenKey/.test(chat), 'no code screen, no token header');
+  assert.ok(!/not connected yet/.test(chat), 'no host may be served a dead notice');
+});
+test('no key and no token are written into the repository', () => {
+  for (const f of ['config.js', 'live-chat.js']) {
+    const text = fs.readFileSync(__dirname + '/' + f, 'utf8');
+    assert.ok(!/sk-ant|ANTHROPIC_API_KEY|DEMO_ACCESS_TOKEN/.test(text), f);
+  }
 });

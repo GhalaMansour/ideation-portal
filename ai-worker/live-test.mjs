@@ -21,8 +21,27 @@ test('Claude configuration never falls back to a different provider',async()=>{
   let calls=0;const r=await worker.fetch(req(conversation),{...env,MODEL:'claude-sonnet-5-5',AI:{run:async()=>{calls++;}}});
   assert.equal(r.status,503);assert.equal(calls,0);
 });
-test('auth is checked before any paid inference',async()=>{let calls=0;const r=await worker.fetch(req(conversation,'wrong'),{...env,AI:{run:async()=>{calls++;}}});assert.equal(r.status,401);assert.equal(calls,0);});
-test('missing access configuration fails closed',async()=>assert.equal((await worker.fetch(req(conversation),{...env,DEMO_ACCESS_TOKEN:''})).status,503));
+/* OPEN BY DECISION: no code at the door, no cap. The test that
+   stood here required a token before any paid inference; it is
+   gone because the requirement is. What must still hold is that
+   nobody is turned away, and that the things the code was NOT
+   protecting are still protected - an unconfigured model says so
+   rather than pretending, and another website cannot call this
+   endpoint from its own pages. Whether the Claude path refuses
+   without a key is covered above. */
+test('nobody is turned away',async()=>{
+  const r=await worker.fetch(req(conversation),env);
+  assert.equal(r.status,200);
+});
+test('a stranger website still cannot call it',async()=>{
+  const foreign=new Request('https://worker.test/turn',{method:'POST',
+    headers:{'Content-Type':'application/json','Origin':'https://somewhere-else.test'},
+    body:JSON.stringify(conversation)});
+  let calls=0;
+  const r=await worker.fetch(foreign,{...env,AI:{run:async()=>{calls++;}}});
+  assert.equal(r.status,403);
+  assert.equal(calls,0,'no inference may be paid for a foreign origin');
+});
 test('final content is returned; reasoning is never returned',async()=>{const r=await worker.fetch(req(conversation),{...env,AI:{run:async()=>({choices:[{message:{content:JSON.stringify(sample()),reasoning_content:'PRIVATE TEST MARKER'}}]})}});assert.equal(r.status,200);const text=await r.text();assert.ok(!text.includes('PRIVATE TEST MARKER'));assert.ok(!text.includes('test-only'));});
 test('correction and unknown answers reach inference in order',async()=>{const messages=[{role:'user',content:'أبغى لوحة للفريق'},{role:'assistant',content:'هل للفريق المالي؟'},{role:'user',content:'لا، أقصد الجودة، وما أعرف عدد المستخدمين.'}];let received;await worker.fetch(req({messages}),{...env,AI:{run:async(_m,p)=>{received=p;return {response:JSON.stringify(sample())};}}});assert.deepEqual(received.messages.slice(1),messages);});
 test('keyword completeness does not suppress real questions',async()=>{const messages=[{role:'user',content:'Every day 20 employees use SAP and lose two hours on invoices.'}];const r=await worker.fetch(req({messages}),env);assert.equal((await r.json()).action,'ask');});

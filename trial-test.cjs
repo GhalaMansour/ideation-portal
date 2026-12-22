@@ -392,3 +392,20 @@ test('the text colours that were measured too light stay corrected', () => {
   assert.ok(!/--accent-far:\s*#2aa0a6/.test(css), "the gradient's teal end was 2.9:1");
   assert.ok(!/#748594/.test(css), 'the language and trial notes were 3.8:1');
 });
+
+/* The palette is Johnson Controls', sampled from the logo on their
+   own site, not chosen to look like it. The arc's teal and green
+   end measures 2.88 and below against white, so those stops must
+   never reach text; the heading gradient stops at #0098e8 (3.15),
+   the last one that clears large-text contrast. */
+test('the accent palette is the brand arc, cut where it stays readable', () => {
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  const decl = n => (css.match(new RegExp('--' + n + ':\\s*([^;]+);')) || [])[1];
+  assert.equal(decl('accent-ink'), '#1028a8', 'the wordmark blue');
+  assert.equal(decl('accent'),     '#0870d0', 'the arc, where it is still 5:1 on white');
+  assert.equal(decl('accent-far'), '#0098e8', 'the last stop over 3:1');
+  const grad = (css.match(/linear-gradient\(100deg[^;]+;/) || [''])[0];
+  assert.ok(grad, 'the heading gradient is declared');
+  assert.ok(!/#(00a8b8|30c898|50d058|70e000)/i.test(grad),
+    'the arc below 3:1 is for shapes, never for text');
+});

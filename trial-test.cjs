@@ -142,3 +142,28 @@ test('a saved record is not labelled as the reader-s draft', () => {
   assert.ok(/draftHTML\(e\.draft, /.test(chat),
     'the reviewer-s record must pass its own label, not inherit YOUR PROPOSAL - DRAFT');
 });
+
+/* The model's silence on a candidate is its verdict. The prompt
+   tells it to exclude unrelated records, so an id it leaves out
+   has been judged and rejected - carrying it through as a
+   "possible duplicate" sends a reviewer to read a record the
+   model already cleared, and made the panel say 3 when it had
+   found 2. Raw scores survive only when the whole judgment call
+   failed, and are labelled unjudged. */
+test('an unjudged candidate is dropped, not shown as a duplicate', () => {
+  const chat = codeOf('live-chat.js');
+  const from = chat.indexOf('async function judge');
+  assert.ok(from >= 0, 'judge must exist');
+  const fn = chat.slice(from, from + 1400);
+  assert.ok(/return v \? \{ \.\.\.n, relation: v\.relation, reason: v\.reason \} : null/.test(fn),
+    'a candidate with no verdict must be dropped');
+  assert.ok(/relation: null/.test(chat.slice(from, from + 1800)),
+    'a failed judgment still keeps the scores, labelled unjudged');
+});
+test('duplicate detection compares meaning, not shared words', () => {
+  const worker = fs.readFileSync(__dirname + '/ai-worker/src/live.js', 'utf8');
+  assert.ok(/bge-m3/.test(worker), 'the multilingual embedding model');
+  const chat = codeOf('live-chat.js');
+  assert.ok(!/similarTo\(/.test(chat), 'no word-overlap search in the live path');
+  assert.ok(/\/similar/.test(chat) && /\/related/.test(chat), 'search then judge');
+});

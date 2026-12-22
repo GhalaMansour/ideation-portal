@@ -158,10 +158,21 @@
       if (!r.ok) throw Error('judge');
       const out = await r.json();
       const verdicts = Array.isArray(out.matches) ? out.matches : [];
-      return near.map(n => {
-        const v = verdicts.find(x => x.id === n.id);
-        return v ? { ...n, relation: v.relation, reason: v.reason } : { ...n, relation: null };
-      }).filter(n => n.relation !== 'unrelated');
+      /* An id the model LEFT OUT has been judged and rejected - the
+         prompt tells it to exclude unrelated records, so silence is
+         the verdict, not the absence of one. Keeping those as
+         "possible duplicates" is how the panel said 3 when the model
+         had found 2 and declined the third, which sends a reviewer
+         to read a record the model already cleared.
+
+         Only when the whole call fails do the raw scores stand, and
+         then every row is labelled as unjudged. */
+      return near
+        .map(n => {
+          const v = verdicts.find(x => x.id === n.id);
+          return v ? { ...n, relation: v.relation, reason: v.reason } : null;
+        })
+        .filter(Boolean);
     } catch {
       return near.map(n => ({ ...n, relation: null }));
     }

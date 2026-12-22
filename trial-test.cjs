@@ -86,8 +86,20 @@ test('the record is English and the conversation is not', () => {
   assert.ok(/reasons are written in English/.test(prompt),
             'reviewer metadata must be English too');
 });
-test('an Arabic speaker is told why the record switched', () => {
+/* No language notice anywhere. English is what the record is in;
+   a line explaining that to an Arabic speaker and to nobody else
+   treats him as the exception. He cannot put Arabic into the
+   record by hand either, and that is the thing worth guarding:
+   the draft has no editable fields, so a correction goes back
+   through the conversation and the model rewrites it in English. */
+test('no language notice is shown to anybody', () => {
   const chat = fs.readFileSync(__dirname + '/live-chat.js', 'utf8');
-  assert.ok(/live-record-note/.test(chat), 'the draft must explain the switch');
-  assert.ok(/const recordNote = ar\(\)/.test(chat), 'and only to somebody who wrote Arabic');
+  assert.ok(!/live-record-note|recordNote/.test(chat), 'no language notice');
+});
+test('the draft has no editable fields', () => {
+  const chat = fs.readFileSync(__dirname + '/live-chat.js', 'utf8');
+  const from = chat.indexOf('function draftHTML');
+  const draft = chat.slice(from, chat.indexOf('\n  }', from));
+  assert.ok(!/contenteditable|<input|<textarea/.test(draft),
+    'an editable draft field would let Arabic into the English record');
 });

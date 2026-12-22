@@ -2,6 +2,14 @@
 (function () {
   'use strict';
   const endpoint = window.DEMO_CONFIG?.aiEndpoint?.replace(/\/+$/,'') || '';
+  /* With no endpoint there is no conversation to hold, so this file
+     installs nothing and app.js keeps its own submission flow. The
+     public link is served with an empty endpoint on purpose: it runs
+     on the built-in rules, free, with no trial code and no spend. If
+     this took over regardless it would replace a working demo with a
+     notice saying the assistant is not connected - the one thing a
+     link you hand to somebody must never do. */
+  if (!endpoint) return;
   const tokenKey = 'ideation-trial-access';
   let token = ''; try { token=sessionStorage.getItem(tokenKey)||''; } catch {}
   let state;
@@ -81,7 +89,6 @@
     document.querySelector('.workspace').classList.add('live-workspace');
     const intro=document.querySelector('.intro');if(intro)intro.hidden=true;
     const scaffold=`<div class="live-top"><div><span class="live-kicker">IDEATION</span><h2>A better way starts here.</h2></div><button id="live-new" class="quiet" type="button">New conversation</button></div>`;
-    if(!endpoint){$('form').innerHTML=scaffold+'<p role="status">The assistant is not connected yet. Please return when the trial is ready.</p>';bindNew();return;}
     if(!token){
       $('form').innerHTML=scaffold+`<div class="live-access"><h3>Welcome to the private trial</h3><p>Enter your trial code to start a conversation.</p><label for="live-access-code">Trial code</label><input id="live-access-code" type="password" autocomplete="off"><button id="live-unlock" class="primary">Continue</button><p>This trial saves proposals in your browser. Use fictional examples.</p></div>`;
       $('live-unlock').onclick=()=>{token=$('live-access-code').value.trim();if(!token)return;try{sessionStorage.setItem(tokenKey,token);}catch{}paint();};bindNew();return;

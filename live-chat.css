@@ -35,6 +35,9 @@
   --shadow-glow:rgba(26,115,199,.13);
   --shadow-glow-s:rgba(26,115,199,.1);
   --shadow-ink:rgba(19,52,92,.04);
+  --ground:#f6f9fc;
+  --heading:#13294b;
+  --body:#4a5a70;
   --r-s:8px; --r-m:14px; --r-l:22px; --r-pill:999px;
 }
 
@@ -66,6 +69,9 @@
     --shadow-glow:rgba(0,0,0,.5);
     --shadow-glow-s:rgba(0,0,0,.45);
     --shadow-ink:rgba(0,0,0,.4);
+    --ground:#0b1018;
+    --heading:#e8f0fa;
+    --body:#aebdcd;
   }
 }
 .live-workspace{max-width:900px;margin:24px auto 48px;border:1px solid #dae2ea;border-radius:20px;background:#fff;box-shadow:0 12px 40px #183d5910}

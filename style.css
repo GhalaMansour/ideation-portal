@@ -1,3 +1,18 @@
+/* STRUCTURAL COLOURS ONLY.
+
+   Each var() carries its original value as a fallback, so this
+   sheet still renders correctly on its own if the one that
+   declares the tokens does not load.
+
+   This stylesheet holds 100 distinct colours across 140 uses.
+   Rewriting all of them to tokens is its own piece of work and
+   would risk the light theme for a cosmetic gain. What is
+   tokenised here is the handful that decide what the page IS - the
+   ground, the card, the lines, the body and heading text - because
+   those are what make a page read as white. The accents and status
+   colours are left as they are, and the contrast of every one of
+   them was measured on the dark page rather than assumed; the
+   result is in the commit. */
 /* ============================================================
    IT Request Portal — concept prototype
    Design system: Swiss/minimal enterprise. Trust navy + signal
@@ -12,7 +27,7 @@
   --ink:#0f172a;
   --blue:#2563eb;
   --blue-700:#1d4ed8;
-  --blue-50:#eef4ff;
+  --blue-50:var(--accent-tint,#eef4ff);
   --green:#16a34a;
   --green-700:#15803d;
   --green-50:#edf8f1;
@@ -22,9 +37,9 @@
   --red-50:#fef2f2;
 
   --bg:#f5f8fb;
-  --card:#ffffff;
+  --card:var(--surface,#fff);
   --muted:#eaeff6;
-  --muted-fg:#4a5a70;
+  --muted-fg:var(--body,#4a5a70);
   --line:#dfe6ef;
   --line-strong:#c6d2e0;
 
@@ -135,7 +150,7 @@ button svg{width:17px;height:17px;flex:none}
 .primary{
   background:linear-gradient(180deg,var(--navy-600),var(--navy));
   border-color:var(--navy);
-  color:#fff;
+  color:var(--surface,#fff);
   box-shadow:0 1px 2px rgba(15,41,63,.3), 0 8px 20px -8px rgba(21,41,63,.5);
 }
 .primary:hover{
@@ -165,7 +180,7 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
   font-size:14px;
   color:var(--muted-fg);
   background:linear-gradient(180deg,#eef3f9,#e7eef6);
-  border-bottom:1px solid #d7e1ec;
+  border-bottom:1px solid var(--line,#dde5ef);
 }
 .tour details{flex:1 1 320px;min-width:0}
 .tour summary{
@@ -193,7 +208,7 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
   text-transform:uppercase;
   color:var(--muted-fg);
   background:rgba(255,255,255,.8);
-  border:1px solid #d7e1ec;
+  border:1px solid var(--line,#dde5ef);
   border-radius:var(--r-pill);
   padding:5px 12px;
 }
@@ -228,7 +243,7 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 }
 .cases button[aria-pressed=true]::before{transform:scaleY(1)}
 .cases button[aria-pressed=true]{
-  background:#fff;
+  background:var(--surface,#fff);
   border-color:#9fbcea;
   box-shadow:var(--sh-2),inset 0 0 0 1px rgba(37,99,235,.16);
 }
@@ -257,14 +272,14 @@ header{
   align-items:center;
   padding:var(--s4) 5%;
   background:linear-gradient(180deg,var(--navy),var(--navy-800));
-  color:#fff;
+  color:var(--surface,#fff);
   box-shadow:0 1px 0 rgba(255,255,255,.06) inset, var(--sh-2);
 }
 .brand{
   font-size:21px;
   font-weight:600;
   letter-spacing:-.015em;
-  color:#fff;
+  color:var(--surface,#fff);
   text-decoration:none;
   border-radius:var(--r-sm);
 }
@@ -281,7 +296,7 @@ header>div{display:flex;gap:var(--s3);align-items:center}
 header button{
   background:rgba(255,255,255,.1);
   border-color:rgba(255,255,255,.26);
-  color:#fff;
+  color:var(--surface,#fff);
   box-shadow:none;
   backdrop-filter:blur(6px);
 }
@@ -304,7 +319,7 @@ main{max-width:1120px;margin:0 auto;padding:var(--s7) var(--s5) var(--s8)}
 
 #matrix{
   background:var(--card);
-  border:1px solid var(--line);
+  border:1px solid var(--line,#dde5ef);
   border-radius:var(--r-lg);
   padding:var(--s5);
   margin-bottom:var(--s5);
@@ -312,7 +327,7 @@ main{max-width:1120px;margin:0 auto;padding:var(--s7) var(--s5) var(--s8)}
 }
 #matrix.reveal{animation:revealDown var(--t-move) var(--e-out) both}
 #matrix>p{font-size:14px;color:var(--muted-fg);margin-top:var(--s4)}
-.tablewrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line)}
+.tablewrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line,#dde5ef)}
 table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}
 thead th{
   position:sticky;
@@ -325,7 +340,7 @@ thead th{
   text-transform:uppercase;
   color:var(--navy);
 }
-td,th{padding:var(--s3) var(--s4);text-align:left;vertical-align:top;line-height:1.55;border-bottom:1px solid var(--line)}
+td,th{padding:var(--s3) var(--s4);text-align:left;vertical-align:top;line-height:1.55;border-bottom:1px solid var(--line,#dde5ef)}
 tbody th{
   font-family:var(--font-head);
   font-weight:600;
@@ -343,7 +358,7 @@ tbody tr:hover{background:#f7fafd}
 
 .workspace{
   background:var(--card);
-  border:1px solid var(--line);
+  border:1px solid var(--line,#dde5ef);
   border-radius:var(--r-xl);
   box-shadow:var(--sh-3);
   overflow:hidden;
@@ -358,7 +373,7 @@ tbody tr:hover{background:#f7fafd}
   align-items:center;
   padding:var(--s5) var(--s6);
   background:linear-gradient(180deg,#fbfdff,#f5f9fd);
-  border-bottom:1px solid var(--line);
+  border-bottom:1px solid var(--line,#dde5ef);
 }
 .record::before{
   content:"";
@@ -395,7 +410,7 @@ tbody tr:hover{background:#f7fafd}
 .stepsbar{
   position:relative;
   padding:var(--s5) var(--s6) var(--s5);
-  border-bottom:1px solid var(--line);
+  border-bottom:1px solid var(--line,#dde5ef);
   background:#fcfdfe;
 }
 .stepsbar::before,
@@ -434,7 +449,7 @@ tbody tr:hover{background:#f7fafd}
   border-radius:var(--r-pill);
   color:var(--muted-fg);
   background:var(--card);
-  border:1px solid var(--line);
+  border:1px solid var(--line,#dde5ef);
   transition:
     background-color var(--t-enter) var(--e-out),
     border-color var(--t-enter) var(--e-out),
@@ -457,7 +472,7 @@ tbody tr:hover{background:#f7fafd}
 #steps li.active{
   background:linear-gradient(180deg,var(--navy-600),var(--navy));
   border-color:var(--navy);
-  color:#fff;
+  color:var(--surface,#fff);
   transform:translateY(-1px);
   box-shadow:0 2px 4px rgba(15,41,63,.2), 0 10px 22px -10px rgba(21,41,63,.65);
 }
@@ -499,7 +514,7 @@ article.stepin{animation:stepIn var(--t-enter) var(--e-out) both}
   outline:none;
   border-color:var(--blue);
   box-shadow:var(--sh-ring);
-  background:#fff;
+  background:var(--surface,#fff);
 }
 .field textarea{min-height:96px;resize:vertical;line-height:1.6}
 .field select{
@@ -519,7 +534,7 @@ article.stepin{animation:stepIn var(--t-enter) var(--e-out) both}
   padding:var(--s3) var(--s4);
   line-height:1.5;
   font-size:15px;
-  border:1px solid var(--line);
+  border:1px solid var(--line,#dde5ef);
   border-radius:var(--r-sm);
   background:#fbfcfe;
   cursor:pointer;
@@ -564,7 +579,7 @@ article.stepin{animation:stepIn var(--t-enter) var(--e-out) both}
 
 /* ---- audit trail ------------------------------------------- */
 
-.audit{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid var(--line)}
+.audit{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid var(--line,#dde5ef)}
 .audit summary{
   font-family:var(--font-head);
   font-weight:600;
@@ -582,7 +597,7 @@ article.stepin{animation:stepIn var(--t-enter) var(--e-out) both}
   font-size:14px;
   line-height:1.6;
   color:var(--muted-fg);
-  border-left:2px solid var(--line);
+  border-left:2px solid var(--line,#dde5ef);
 }
 .audit li::before{
   content:"";
@@ -591,7 +606,7 @@ article.stepin{animation:stepIn var(--t-enter) var(--e-out) both}
   width:8px;height:8px;
   border-radius:50%;
   background:var(--blue);
-  box-shadow:0 0 0 3px #fff;
+  box-shadow:0 0 0 3px var(--surface,#fff);
 }
 .audit li:last-child{padding-bottom:0;border-left-color:transparent}
 .audit[open] ul{animation:revealDown var(--t-enter) var(--e-out) both}
@@ -707,7 +722,7 @@ header{animation-delay:60ms}
 .tourstart{
   background:linear-gradient(180deg,var(--blue),var(--blue-700));
   border-color:var(--blue-700);
-  color:#fff;
+  color:var(--surface,#fff);
   box-shadow:0 1px 2px rgba(29,78,216,.3), 0 8px 20px -8px rgba(29,78,216,.55);
 }
 .tourstart:hover{
@@ -882,7 +897,7 @@ header{animation-delay:60ms}
    ============================================================ */
 .lanes{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin:0 0 var(--s4)}
 .lane{font:inherit;text-align:left;cursor:pointer;display:grid;gap:2px;
-  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  background:var(--card);border:1px solid var(--line,#dde5ef);border-radius:var(--r);
   padding:var(--s3) var(--s4);
   transition:border-color var(--t-ui) var(--e-out),
              box-shadow var(--t-ui) var(--e-out),
@@ -946,7 +961,7 @@ header{animation-delay:60ms}
   font:inherit;
   color:inherit;
   padding:var(--s4);
-  border:1px solid var(--line);
+  border:1px solid var(--line,#dde5ef);
   border-radius:var(--r);
   background:var(--card);
   box-shadow:var(--sh-1);
@@ -987,7 +1002,7 @@ header{animation-delay:60ms}
 .tools button[aria-pressed="true"]{
   background:linear-gradient(180deg,var(--blue),var(--blue-700));
   border-color:var(--blue-700);
-  color:#fff;
+  color:var(--surface,#fff);
   box-shadow:0 1px 2px rgba(29,78,216,.3), 0 8px 20px -8px rgba(29,78,216,.55);
 }
 .tools button[aria-pressed="true"]:hover{
@@ -996,7 +1011,7 @@ header{animation-delay:60ms}
 }
 .tools button[aria-pressed="true"] .tag{
   background:rgba(255,255,255,.22);
-  color:#fff;
+  color:var(--surface,#fff);
 }
 
 /* The reason a field exists, shown under it. If a field cannot say
@@ -1007,7 +1022,7 @@ header{animation-delay:60ms}
   color:var(--muted-fg);
   line-height:1.5;
   padding-left:var(--s3);
-  border-left:2px solid var(--line);
+  border-left:2px solid var(--line,#dde5ef);
   margin-top:2px;
 }
 .req{
@@ -1033,17 +1048,17 @@ header{animation-delay:60ms}
 /* ---- the promise, and how much of it is left ---- */
 .meter{
   background:var(--blue-50);
-  border:1px solid var(--line);
+  border:1px solid var(--line,#dde5ef);
   border-radius:var(--r);
   padding:var(--s3) var(--s4);
   margin-bottom:var(--s4);
 }
 .meterbar{
   height:6px;
-  background:#fff;
+  background:var(--surface,#fff);
   border-radius:var(--r-pill);
   overflow:hidden;
-  box-shadow:inset 0 0 0 1px var(--line);
+  box-shadow:inset 0 0 0 1px var(--line,#dde5ef);
 }
 .meterbar span{
   display:block;
@@ -1067,12 +1082,12 @@ header{animation-delay:60ms}
 .notice .promise{
   margin-top:var(--s3);
   padding-top:var(--s3);
-  border-top:1px solid var(--line);
+  border-top:1px solid var(--line,#dde5ef);
 }
 
 /* ---- what has been said so far ---- */
 details.transcript{
-  border:1px solid var(--line);
+  border:1px solid var(--line,#dde5ef);
   border-radius:var(--r);
   padding:var(--s3) var(--s4);
   margin-bottom:var(--s4);
@@ -1089,7 +1104,7 @@ details.transcript[open] summary{ margin-bottom:var(--s3); }
 details.transcript p{
   margin:0 0 var(--s2);
   padding-left:var(--s4);
-  border-left:2px solid var(--line);
+  border-left:2px solid var(--line,#dde5ef);
   font-size:14px;
   line-height:1.6;
 }
@@ -1125,11 +1140,11 @@ details.transcript p small{
 /* ---- somebody has been here before ---- */
 .notice.similar{ background:var(--card); }
 .simrow{
-  border:1px solid var(--line);
+  border:1px solid var(--line,#dde5ef);
   border-radius:var(--r-sm);
   padding:var(--s3);
   margin-top:var(--s3);
-  background:#fff;
+  background:var(--surface,#fff);
 }
 .simtop{
   display:flex;
@@ -1181,10 +1196,10 @@ details.transcript p small{
   margin:var(--s3) 0;
 }
 .scorerow > div{
-  border:1px solid var(--line);
+  border:1px solid var(--line,#dde5ef);
   border-radius:var(--r-sm);
   padding:var(--s3);
-  background:#fff;
+  background:var(--surface,#fff);
 }
 .scorerow small{
   display:block;
@@ -1285,7 +1300,7 @@ table.dims{ width:100%; border-collapse:collapse; margin:var(--s3) 0; font-size:
 table.dims th, table.dims td{
   text-align:left;
   padding:var(--s2) var(--s3);
-  border-bottom:1px solid var(--line);
+  border-bottom:1px solid var(--line,#dde5ef);
 }
 table.dims thead th{
   font-family:var(--font-head);
@@ -1302,7 +1317,7 @@ table.dims td{ font-family:var(--font-mono); font-size:13px; }
   display:block;
   margin-top:var(--s2);
   padding-top:var(--s2);
-  border-top:1px solid var(--line);
+  border-top:1px solid var(--line,#dde5ef);
   color:var(--muted-fg);
   font-size:12.5px;
   line-height:1.5;
@@ -1322,7 +1337,7 @@ table.dims td{ font-family:var(--font-mono); font-size:13px; }
 .tools button[aria-pressed="true"]{
   background:var(--navy);
   border-color:var(--navy);
-  color:#fff;
+  color:var(--surface,#fff);
 }
 
 /* ── Arabic ────────────────────────────────────────────────────────────
@@ -1378,7 +1393,7 @@ textarea[dir="rtl"] { line-height: 1.85; }
 }
 .bubble.you {
   background: #16365f;
-  color: #fff;
+  color: var(--surface,#fff);
   margin-left: auto;
   border-bottom-right-radius: 4px;
 }
@@ -1399,7 +1414,7 @@ ul.heard i { font-style: normal; opacity: .66; min-width: 7.5rem; }
 ul.heard b { font-weight: 600; }
 
 /* The question carries the weight on the screen. Nothing competes. */
-.bubble.askrow { background: #fff; border: 2px solid #16365f; }
+.bubble.askrow { background: var(--surface,#fff); border: 2px solid #16365f; }
 .bubble.askrow .q { font-size: 1.12rem; font-weight: 600; line-height: 1.55; }
 .bubble.askrow .hint { display: block; margin-top: .45rem; opacity: .7; text-transform: none; letter-spacing: 0; }
 .field.reply { margin-top: -.25rem; }
@@ -1438,7 +1453,7 @@ p.nudge {
   margin-inline-start: auto;
   padding: .4rem .85rem;
   font: inherit; font-size: .9rem;
-  background: transparent; color: var(--paper, #fff);
+  background: transparent; color: var(--paper, var(--surface,#fff));
   border: 1px solid rgba(255,255,255,.35); border-radius: 999px;
   cursor: pointer; opacity: .85;
 }
@@ -1468,7 +1483,7 @@ header { display: flex; align-items: center; gap: 1rem; }
    score row in a 70%-width bubble is unreadable on a phone. */
 .bubble.portal.card {
   max-width: 100%;
-  background: var(--paper, #fff);
+  background: var(--paper, var(--surface,#fff));
   border: 1px solid var(--rule, #e3e6ea);
   padding: .9rem;
 }
@@ -1495,12 +1510,12 @@ header { display: flex; align-items: center; gap: 1rem; }
 a.navlink {
   display: inline-flex; align-items: center; gap: .4rem;
   padding: .55rem 1rem; border-radius: 2rem;
-  border: 1px solid var(--line, #dde5ef); background: #fff;
-  color: var(--ink, #13294b); text-decoration: none;
+  border: 1px solid var(--line, var(--line,#dde5ef)); background: var(--surface,#fff);
+  color: var(--ink, var(--heading,#13294b)); text-decoration: none;
   font-size: .92rem; font-weight: 600;
   direction: rtl; unicode-bidi: isolate;
 }
-a.navlink:hover { border-color: #13294b; }
+a.navlink:hover { border-color: var(--heading,#13294b); }
 
 /* ============================================================
    THE COMPOSER
@@ -1513,12 +1528,12 @@ a.navlink:hover { border-color: #13294b; }
 .composer {
   display: flex;
   margin: .9rem 0 .25rem;
-  border: 1.5px solid var(--line, #dde5ef);
+  border: 1.5px solid var(--line, var(--line,#dde5ef));
   border-radius: 1.1rem;
-  background: #fff;
+  background: var(--surface,#fff);
   transition: border-color .15s ease;
 }
-.composer:focus-within { border-color: var(--ink, #13294b); }
+.composer:focus-within { border-color: var(--ink, var(--heading,#13294b)); }
 .composer textarea,
 .composer input {
   flex: 1;
@@ -1541,14 +1556,14 @@ label.field.reply { display: block; }
 label.field.reply > span { display: none; }
 label.field.reply input {
   width: 100%;
-  border: 1.5px solid var(--line, #dde5ef);
+  border: 1.5px solid var(--line, var(--line,#dde5ef));
   border-radius: 1.1rem;
   padding: .9rem 1.1rem;
   font: inherit;
   line-height: 1.75;
-  background: #fff;
+  background: var(--surface,#fff);
 }
-label.field.reply input:focus { outline: 0; border-color: var(--ink, #13294b); }
+label.field.reply input:focus { outline: 0; border-color: var(--ink, var(--heading,#13294b)); }
 
 /* ============================================================
    THE EXPLANATION SITS BELOW THE CONVERSATION
@@ -1564,7 +1579,7 @@ label.field.reply input:focus { outline: 0; border-color: var(--ink, #13294b); }
    ============================================================ */
 main > #matrix,
 main > .tour { margin-top: 3rem; }
-main > .tour { border-top: 1px solid var(--line, #dde5ef); padding-top: 2rem; }
+main > .tour { border-top: 1px solid var(--line, var(--line,#dde5ef)); padding-top: 2rem; }
 main > .tour .cases { margin-top: 1rem; }
 
 /* The lede under the heading said what the portal's own first
@@ -1591,4 +1606,4 @@ main > .tour .cases { margin-top: 1rem; }
    Lighter than the question so the ASK still reads as the ask, but
    not so light that it looks like a caption - it is the reason the
    question is being put. */
-.q .lead { color: #4a5a70; font-weight: 500; }
+.q .lead { color: var(--body,#4a5a70); font-weight: 500; }

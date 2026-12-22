@@ -22,7 +22,18 @@
   const list = items => TRIAL.cleanList(items).length?`<ul>${TRIAL.cleanList(items).map(x=>`<li>${html(x)}</li>`).join('')}</ul>`:'';
   function draftHTML(d) {
     d=TRIAL.cleanDraft(d);
-    return `<section class="live-draft" aria-label="Proposal draft"><div class="live-draft-label">YOUR PROPOSAL · DRAFT</div><h3 dir="auto">${html(d.title)}</h3>
+    /* Say why it switched. The conversation is held in his language
+       and the record is written in English, because English is what
+       the company works in and reviewers across departments read the
+       register. Somebody who has just described a problem in Arabic
+       and is handed an English draft will otherwise read it as a
+       fault - so the page says, in the language he was speaking,
+       that this is the company's record and his own words are kept
+       underneath. */
+    const recordNote = ar()
+      ? 'مسودتك مكتوبة بالإنجليزي لأنها السجل الرسمي للشركة، واللي يراجعها من أقسام ثانية يقراها بالإنجليزي. كلامك محفوظ كما كتبته تحت «Original conversation».'
+      : '';
+    return `<section class="live-draft" aria-label="Proposal draft"><div class="live-draft-label">YOUR PROPOSAL · DRAFT</div>${recordNote?`<p class="live-record-note" lang="ar" dir="rtl">${esc(recordNote)}</p>`:''}<h3 dir="auto">${html(d.title)}</h3>
       ${[['Current situation',d.situation],['The idea',d.proposal],['Desired outcome',d.outcome]].filter(([,v])=>v).map(([label,v])=>`<div class="live-draft-section"><h4>${label}</h4><p dir="auto">${html(v)}</p></div>`).join('')}
       ${d.affected.length?`<div class="live-draft-section"><h4>People affected</h4><div dir="auto">${list(d.affected)}</div></div>`:''}
       ${d.evidence.length?`<div class="live-draft-section"><h4>Current-state observations you reported</h4><div dir="auto">${list(d.evidence)}</div></div>`:''}

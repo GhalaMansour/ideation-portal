@@ -64,3 +64,30 @@ test('every linked asset carries the same version', () => {
     links.filter(m => m[3] !== links[0][3]).map(m => m[1] + '@' + m[3]).join(', '));
   assert.ok(links.every(m => m[2]), 'an unversioned asset will be served from cache');
 });
+
+/* ============================================================
+   TWO LANGUAGES, ONE LINE BETWEEN THEM
+   ============================================================
+   The conversation is in the employee's language. The record -
+   the draft and the reviewer's assessment - is in English,
+   because English is the company's working language and the
+   register is read across departments. The interface is always
+   English. A prompt that says "the draft is written in the
+   employee's language" puts Arabic into the register, which is
+   exactly what this guards.
+   ============================================================ */
+test('the record is English and the conversation is not', () => {
+  const prompt = fs.readFileSync(__dirname + '/ai-worker/src/conversation.mjs', 'utf8');
+  assert.ok(/draft is written in ENGLISH, always/.test(prompt), 'the draft must be English');
+  assert.ok(!/draft is written in the employee's language/.test(prompt),
+            'the old rule put Arabic in the register');
+  assert.ok(/conversation is in the employee's language/.test(prompt),
+            'the conversation must follow the employee');
+  assert.ok(/reasons are written in English/.test(prompt),
+            'reviewer metadata must be English too');
+});
+test('an Arabic speaker is told why the record switched', () => {
+  const chat = fs.readFileSync(__dirname + '/live-chat.js', 'utf8');
+  assert.ok(/live-record-note/.test(chat), 'the draft must explain the switch');
+  assert.ok(/const recordNote = ar\(\)/.test(chat), 'and only to somebody who wrote Arabic');
+});

@@ -85,3 +85,11 @@ fieldset.reviewer > legend { grid-column:1/-1; }
   .bulkform > .field:has(#bulk-why), .bulkform > .field:has(#bulk-next),
   fieldset.reviewer > .field:has(#rv-why), fieldset.reviewer > .field:has(#rv-next) { grid-column:span 2; }
 }
+
+/* The three filters were stacked full-width, so roughly 330px of a
+   reviewer's first screen was spent on controls before a single
+   record appeared. They are three short pickers; they belong on one
+   line. */
+.filters { display:grid; grid-template-columns:1fr; gap:.55rem .9rem; }
+.filters > .field { margin:0; }
+@media (min-width:700px){ .filters { grid-template-columns:1fr 1fr 1fr; } }

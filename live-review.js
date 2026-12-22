@@ -153,7 +153,7 @@
     $('rid').textContent='TRIAL REGISTER';$('rtitle').textContent=register.length+' ideas';$('status').textContent='Browser storage';$('steps').innerHTML='';$('role').textContent='REVIEW';$('heading').textContent='Ideas and next steps';
     const rows=register.filter(e=>(!filterDept||e.dept===filterDept)&&(!filterStatus||e.status===filterStatus))
       .slice().sort(SORTS[sortBy]||SORTS['Newest first']);
-    $('form').innerHTML=`<p>Live trial submissions and illustrative samples are labelled separately. No automated score is evidence of value.</p>${choice('fd','Team',['',...new Set(register.map(e=>e.dept))],filterDept)}${choice('fs','Status',['',...TRIAL.statuses],filterStatus)}${choice('fo','Sort by',Object.keys(SORTS),sortBy)}${rows.length?`<div class="bulkbar"><label class="pickall"><input type="checkbox" id="pick-all"> ${picked.size?picked.size+' selected':'Select all '+rows.length}</label>${picked.size?`
+    $('form').innerHTML=`<p>Live trial submissions and illustrative samples are labelled separately. No automated score is evidence of value.</p><div class="filters">${choice('fd','Team',['',...new Set(register.map(e=>e.dept))],filterDept)}${choice('fs','Status',['',...TRIAL.statuses],filterStatus)}${choice('fo','Sort by',Object.keys(SORTS),sortBy)}</div>${rows.length?`<div class="bulkbar"><label class="pickall"><input type="checkbox" id="pick-all"> ${picked.size?picked.size+' selected':'Select all '+rows.length}</label>${picked.size?`
       <div class="bulkform">
         ${/* The default is the real first status, not an invented one.
       "Not now" was written here as a plausible-sounding default and

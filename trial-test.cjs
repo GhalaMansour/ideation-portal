@@ -287,3 +287,10 @@ test('the decision form is laid out in columns, not one per line', () => {
   assert.ok(/@media \(min-width:1000px\)/.test(css), 'and widens on a laptop');
   assert.ok(/grid-column:span 2/.test(css), 'the sentences get the width, not the pickers');
 });
+
+test('the register filters sit on one line, not three', () => {
+  const rev = codeOf('live-review.js');
+  assert.ok(/<div class="filters">\$\{choice\('fd'/.test(rev), 'the three pickers are wrapped');
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  assert.ok(/\.filters \{ display:grid/.test(css), 'and laid out in a grid');
+});

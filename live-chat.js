@@ -13,7 +13,7 @@
      link you hand to somebody must never do. */
   if (!endpoint) return;
   let state;
-  const fresh = () => ({messages:[],draft:null,assessment:null,meta:null,text:'',busy:false,error:'',retryMode:null,saved:null,name:'',similar:[],versions:[],searchState:'idle'});
+  const fresh = () => ({messages:[],draft:null,assessment:null,meta:null,text:'',busy:false,error:'',retryMode:null,saved:null,name:'',similar:[],versions:[],searchState:'idle',stale:false});
   state=fresh();
   const ar = () => /[\u0621-\u064a]/.test(state.messages.filter(m=>m.role==='user').at(-1)?.content||state.text);
   const say = (en,arabic) => ar()?arabic:en;
@@ -82,6 +82,7 @@
       if(!['ask','draft'].includes(result.action)||!result.draft||!result.assessment||!result.meta?.model||typeof result.message!=='string')throw Error('invalid_response');
       state.meta=result.meta;state.assessment=result.assessment;
       let text=result.message;
+      state.stale=false;
       if(result.action==='ask'){
         state.draft=null;
       }else {state.draft=TRIAL.cleanDraft(result.draft);state.versions.push({at:new Date().toISOString(),draft:state.draft,assessment:result.assessment,requestId:result.meta.requestId});}
@@ -95,7 +96,19 @@
     const box=document.querySelector('#live-input');const text=(box?.value||state.text).trim();
     if(!text||state.busy)return;
     if(text.length>6000){state.error='Please keep each message under 6,000 characters.';paint();return;}
-    state.messages.push({role:'user',content:text});state.text='';state.draft=null;state.similar=[];state.searchState='idle';
+    /* THE DRAFT STAYS ON SCREEN WHILE HE WAITS.
+
+       It used to be cleared the moment he pressed Send, so the
+       proposal vanished, the workspace collapsed back to one
+       column, and it all reappeared when the model answered. Every
+       correction cost him the thing he was correcting - which is
+       the opposite of building something where he can watch it.
+
+       The previous draft is held and shown dimmed until the new one
+       replaces it. It is marked stale so nothing reads it as
+       current. */
+    state.messages.push({role:'user',content:text});state.text='';
+    state.stale=!!state.draft;state.similar=[];state.searchState='idle';
     call('conversation');
   }
   /* ONE SEARCH, RUN FOR BOTH SIDES, PRESSED BY NEITHER.
@@ -350,7 +363,7 @@
     const talk = `<div class="live-thread" role="log" aria-label="Conversation">${welcome}${thread}</div>`+pending+error+composer;
     const doc  = draft+related+saved+review;
     const workspace = state.draft
-      ? `<div class="ws"><div class="ws-talk">${talk}</div><div class="ws-doc">${doc}</div></div>`
+      ? `<div class="ws"><div class="ws-talk">${talk}</div><div class="ws-doc${state.stale?' is-stale':''}" ${state.stale?'aria-busy="true"':''}>${doc}</div></div>`
       : `<div class="ws ws-one${state.messages.length?'':' is-opening'}"><div class="ws-talk">${talk}</div>${doc}</div>`;
     $('form').innerHTML=scaffold+workspace+
       (!state.draft&&state.messages.length&&!state.busy&&!state.saved?'<button id="live-draft" class="quiet">Prepare my draft</button>':'')+

@@ -350,3 +350,26 @@ test('nothing un-hides the screen-reader-only text', () => {
     'the exclusion is explicit');
   assert.ok(/\.sr-only\{position:absolute/.test(css), 'and sr-only stays absolute');
 });
+
+/* 21st.dev's design check returned 0 errors, 0 warnings and 18
+   suggestions, 17 of which said the same thing: colours written as
+   values drift, and a second theme is impossible while they do.
+   The blocks added for the workspace, the opening and the reviewer
+   now reference tokens, and a dark theme overrides the tokens
+   rather than restating the rules. */
+test('the new interface uses tokens, not colour values', () => {
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  const mine = css.slice(css.indexOf('THE WORKSPACE'));
+  const literals = mine.match(/#[0-9a-fA-F]{3,6}\b|rgba?\(/g) || [];
+  assert.equal(literals.length, 0,
+    'no colour values in the new blocks, found: ' + literals.join(', '));
+  assert.ok(/:root\{[\s\S]*--accent:/.test(css), 'the palette is declared once');
+  assert.ok(/@media \(prefers-color-scheme:dark\)/.test(css), 'and a dark theme overrides it');
+});
+test('dark mode redefines tokens, it does not restate rules', () => {
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  const i = css.indexOf('@media (prefers-color-scheme:dark)');
+  const block = css.slice(i, css.indexOf('\n}\n', css.indexOf('{', i + 40)) + 3);
+  assert.ok(!/\.[a-z-]+\s*\{/.test(block.replace(/:root\s*\{/, '')),
+    'the dark block declares tokens only, no new selectors');
+});

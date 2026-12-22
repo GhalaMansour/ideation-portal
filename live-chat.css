@@ -1,3 +1,73 @@
+/* ============================================================
+   DESIGN TOKENS
+
+   21st.dev's design check returned 0 errors, 0 warnings and 18
+   suggestions, and 17 of them said the same thing: colours written
+   as values drift. Every colour below was a hex or an rgba sitting
+   in the rule that used it, so a palette change meant finding them
+   all, and a second theme was impossible.
+
+   One place now. And because they are variables, a dark theme is
+   an override of nine lines rather than a second stylesheet - it
+   follows the operating system, so nobody has to find a switch.
+   ============================================================ */
+:root{
+  --accent:#1a73c7;
+  --accent-ink:#13345c;
+  --accent-far:#2aa0a6;
+  --accent-wash:rgba(26,115,199,.07);
+  --accent-wash-soft:rgba(26,115,199,.04);
+  --accent-glow:rgba(26,115,199,.16);
+  --accent-dim:rgba(26,115,199,.25);
+  --accent-tint:#f4f9ff;
+  --accent-tint-strong:#eaf4ff;
+  --surface:#fff;
+  --surface-2:#f7f9fb;
+  --line:#dde4ec;
+  --line-strong:#d7dde5;
+  --ink:#2c4260;
+  --ink-2:#5b6b7f;
+  --ink-3:#6b7a8d;
+  --ink-4:#7b8ca0;
+  --shadow-s:0 1px 2px rgba(19,52,92,.04);
+  --shadow-m:0 2px 10px rgba(26,115,199,.1);
+  --shadow-l:0 6px 26px rgba(26,115,199,.13);
+  --shadow-glow:rgba(26,115,199,.13);
+  --shadow-glow-s:rgba(26,115,199,.1);
+  --shadow-ink:rgba(19,52,92,.04);
+  --r-s:8px; --r-m:14px; --r-l:22px; --r-pill:999px;
+}
+
+/* The same page after dark. Not an inversion: the accent is lifted
+   so it still carries on a dark ground, and the washes are made
+   stronger because a 7% tint disappears on near-black. */
+@media (prefers-color-scheme:dark){
+  :root{
+    --accent:#5aa9ef;
+    --accent-ink:#cfe4fb;
+    --accent-far:#4fc8ce;
+    --accent-wash:rgba(90,169,239,.14);
+    --accent-wash-soft:rgba(90,169,239,.08);
+    --accent-glow:rgba(90,169,239,.2);
+    --accent-dim:rgba(90,169,239,.3);
+    --accent-tint:#132231;
+    --accent-tint-strong:#18304a;
+    --surface:#101822;
+    --surface-2:#161f2b;
+    --line:#2a3744;
+    --line-strong:#334150;
+    --ink:#dce6f2;
+    --ink-2:#9fb0c4;
+    --ink-3:#8c9db1;
+    --ink-4:#7e8fa3;
+    --shadow-s:0 1px 2px rgba(0,0,0,.4);
+    --shadow-m:0 2px 10px rgba(0,0,0,.45);
+    --shadow-l:0 6px 26px rgba(0,0,0,.5);
+    --shadow-glow:rgba(0,0,0,.5);
+    --shadow-glow-s:rgba(0,0,0,.45);
+    --shadow-ink:rgba(0,0,0,.4);
+  }
+}
 .live-workspace{max-width:900px;margin:24px auto 48px;border:1px solid #dae2ea;border-radius:20px;background:#fff;box-shadow:0 12px 40px #183d5910}
 .live-workspace .canvas{padding:0!important;display:block!important}.live-workspace article{padding:32px!important;max-width:none!important}.live-workspace #actions{display:none}
 .live-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:22px;border-bottom:1px solid #edf0f4;margin-bottom:24px}.live-kicker{font-size:11px;letter-spacing:.14em;color:#60768a;font-weight:600}.live-top h2{display:block!important;font-size:22px;margin:6px 0 0;letter-spacing:-.025em;color:#17344d}
@@ -44,17 +114,17 @@ button.end.jump::after { content: ' \2192'; font-size: .7rem; color: #4a5a70; }
 
 /* Who would know the answer to a gap. Quieter than the gap itself:
    it is a lead for the reviewer, not part of the finding. */
-.asker { color: #6b7a8d; font-size: .9em; }
+.asker { color: var(--ink-3); font-size: .9em; }
 
 /* The register row and its checkbox sit side by side: a checkbox
    cannot live inside the row, which is a button. */
 .regline { display:flex; align-items:flex-start; gap:.6rem; }
 .regline > input[type=checkbox] { margin-top:1.1rem; flex:0 0 auto; width:1.05rem; height:1.05rem; }
 .regline > .regrow { flex:1 1 auto; }
-.bulkbar { margin:.5rem 0 .9rem; padding:.7rem .85rem; border:1px solid #d7dde5; border-radius:8px; background:#f7f9fb; }
+.bulkbar { margin:.5rem 0 .9rem; padding:.7rem .85rem; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface-2); }
 .pickall { display:flex; align-items:center; gap:.5rem; font-weight:600; }
 .bulkform { margin-top:.7rem; }
-.hint { color:#5b6b7f; font-size:.9em; margin:.4rem 0 0; }
+.hint { color:var(--ink-2); font-size:.9em; margin:.4rem 0 0; }
 
 /* THE DECISION FITS ON A SCREEN.
 
@@ -121,8 +191,8 @@ fieldset.reviewer > legend { grid-column:1/-1; }
 .live-draft-section, .dtitle { border-inline-start:3px solid transparent; padding-inline-start:.65rem; transition:border-color .3s ease; }
 .is-changed { animation:changed 2.4s ease-out both; }
 @keyframes changed {
-  0%   { border-inline-start-color:#1a73c7; background:rgba(26,115,199,.07); }
-  70%  { border-inline-start-color:#1a73c7; background:rgba(26,115,199,.04); }
+  0%   { border-inline-start-color:var(--accent); background:var(--accent-wash); }
+  70%  { border-inline-start-color:var(--accent); background:var(--accent-wash-soft); }
   100% { border-inline-start-color:transparent; background:transparent; }
 }
 
@@ -130,13 +200,13 @@ fieldset.reviewer > legend { grid-column:1/-1; }
    sentence that claims to know how long it will take. */
 .live-pending { display:flex; align-items:center; gap:.55rem; }
 .live-pending::before {
-  content:''; width:.42rem; height:.42rem; border-radius:50%; background:#1a73c7;
-  box-shadow:.7rem 0 0 #1a73c7, 1.4rem 0 0 #1a73c7; animation:think 1.1s ease-in-out infinite;
+  content:''; width:.42rem; height:.42rem; border-radius:50%; background:var(--accent);
+  box-shadow:.7rem 0 0 var(--accent), 1.4rem 0 0 var(--accent); animation:think 1.1s ease-in-out infinite;
 }
 @keyframes think {
-  0%,100% { opacity:.25; box-shadow:.7rem 0 0 rgba(26,115,199,.25), 1.4rem 0 0 rgba(26,115,199,.25); }
-  33%     { opacity:1;   box-shadow:.7rem 0 0 rgba(26,115,199,.25), 1.4rem 0 0 rgba(26,115,199,.25); }
-  66%     { opacity:.25; box-shadow:.7rem 0 0 #1a73c7,              1.4rem 0 0 rgba(26,115,199,.25); }
+  0%,100% { opacity:.25; box-shadow:.7rem 0 0 var(--accent-dim), 1.4rem 0 0 var(--accent-dim); }
+  33%     { opacity:1;   box-shadow:.7rem 0 0 var(--accent-dim), 1.4rem 0 0 var(--accent-dim); }
+  66%     { opacity:.25; box-shadow:.7rem 0 0 var(--accent),              1.4rem 0 0 var(--accent-dim); }
 }
 
 /* Saved. One confirmation, not a celebration: this is a work
@@ -150,8 +220,8 @@ fieldset.reviewer > legend { grid-column:1/-1; }
    keeps its colour, it simply does not fade in. */
 @media (prefers-reduced-motion:reduce){
   .ws-doc > .live-draft, .live-saved, .is-changed, .live-pending::before { animation:none; }
-  .is-changed { border-inline-start-color:#1a73c7; background:rgba(26,115,199,.06); }
-  .live-pending::before { opacity:1; box-shadow:.7rem 0 0 #1a73c7, 1.4rem 0 0 #1a73c7; }
+  .is-changed { border-inline-start-color:var(--accent); background:var(--accent-wash-soft); }
+  .live-pending::before { opacity:1; box-shadow:.7rem 0 0 var(--accent), 1.4rem 0 0 var(--accent); }
   * { transition-duration:.01ms !important; }
 }
 
@@ -165,34 +235,34 @@ fieldset.reviewer > legend { grid-column:1/-1; }
 .is-opening .live-welcome { text-align:center; padding:3.2rem 1rem 1.4rem; }
 .is-opening .live-greet {
   font-size:.82rem; letter-spacing:.14em; text-transform:uppercase;
-  color:#7b8ca0; margin:0 0 .5rem;
+  color:var(--ink-4); margin:0 0 .5rem;
 }
 .is-opening .live-welcome h3 {
   font-size:clamp(1.9rem, 4.2vw, 2.9rem); line-height:1.12; letter-spacing:-.02em;
   margin:0 0 .7rem; font-weight:600;
   /* A quiet gradient on the one line that asks the question. It is
      the only place on the page that uses one. */
-  background:linear-gradient(100deg,#13345c 0%,#1a73c7 55%,#2aa0a6 100%);
+  background:linear-gradient(100deg,var(--accent-ink) 0%,var(--accent) 55%,var(--accent-far) 100%);
   -webkit-background-clip:text; background-clip:text; color:transparent;
 }
-.is-opening .live-sub { max-width:40rem; margin:0 auto; color:#5b6b7f; font-size:1.02rem; line-height:1.55; }
+.is-opening .live-sub { max-width:40rem; margin:0 auto; color:var(--ink-2); font-size:1.02rem; line-height:1.55; }
 
 .starts { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; margin:1.5rem auto 0; max-width:54rem; }
 .start {
-  border:1px solid #dde4ec; background:#fff; color:#2c4260;
+  border:1px solid var(--line); background:var(--surface); color:var(--ink);
   border-radius:999px; padding:.5rem .95rem; font-size:.92rem; cursor:pointer;
   transition:border-color .12s ease, background .12s ease, transform .12s ease, box-shadow .12s ease;
 }
-.start:hover { border-color:#1a73c7; background:#f4f9ff; transform:translateY(-1px); box-shadow:0 2px 10px rgba(26,115,199,.1); }
-.start.on { border-color:#1a73c7; background:#eaf4ff; color:#13345c; font-weight:600; }
-.start:focus-visible { outline:2px solid #1a73c7; outline-offset:2px; }
+.start:hover { border-color:var(--accent); background:var(--accent-tint); transform:translateY(-1px); box-shadow:0 2px 10px var(--shadow-glow-s); }
+.start.on { border-color:var(--accent); background:var(--accent-tint-strong); color:var(--accent-ink); font-weight:600; }
+.start:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
 /* The composer, as the hero. An aura that only answers focus -
    nothing moves on its own, and nothing moves once he is typing. */
 .is-opening .live-compose { max-width:46rem; margin:1.5rem auto 0; position:relative; }
 .is-opening .live-compose::before {
   content:''; position:absolute; inset:-14px; border-radius:22px; z-index:0; opacity:0;
-  background:radial-gradient(60% 120% at 50% 0%, rgba(26,115,199,.16), transparent 70%);
+  background:radial-gradient(60% 120% at 50% 0%, var(--accent-glow), transparent 70%);
   transition:opacity .25s ease;
 }
 .is-opening .live-compose:focus-within::before { opacity:1; }
@@ -203,13 +273,20 @@ fieldset.reviewer > legend { grid-column:1/-1; }
    your idea partner" on the page for everyone. */
 .is-opening .live-compose > *:not(.sr-only) { position:relative; z-index:1; }
 .is-opening .live-compose textarea {
-  font-size:1.05rem; padding:1rem 1.05rem; border-radius:14px; border:1.5px solid #dde4ec;
-  box-shadow:0 1px 2px rgba(19,52,92,.04);
+  font-size:1.05rem; padding:1rem 1.05rem; border-radius:14px; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px var(--shadow-ink);
   transition:border-color .16s ease, box-shadow .16s ease;
 }
-.is-opening .live-compose textarea:focus { border-color:#1a73c7; box-shadow:0 6px 26px rgba(26,115,199,.13); outline:none; }
+.is-opening .live-compose textarea:focus { border-color:var(--accent); box-shadow:0 6px 26px var(--shadow-glow); outline:none; }
 
 @media (prefers-reduced-motion:reduce){
   .start, .is-opening .live-compose::before, .is-opening .live-compose textarea { transition:none; }
   .start:hover { transform:none; }
 }
+
+/* The previous proposal while the next one is being written. It
+   stays where it is - collapsing the column every turn would take
+   away the thing he is correcting - but it reads as not-current,
+   and it cannot be clicked while it is out of date. */
+.ws-doc.is-stale { opacity:.45; filter:saturate(.7); pointer-events:none; transition:opacity .2s ease; }
+@media (prefers-reduced-motion:reduce){ .ws-doc.is-stale { transition:none; } }

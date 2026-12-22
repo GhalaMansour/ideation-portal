@@ -25,6 +25,8 @@
      need, and cannot omit one it does. Change a gate and the form
      changes with it. */
   function needs(status){
+    /* Reads the same status names as statuses[] above. A name that
+       is not in that list reaches review() and is refused there. */
     return {
       always: ['by','decided','why','next'],
       owner:  ['With the department','Needs information','In pilot'].includes(status),

@@ -155,7 +155,11 @@
       .slice().sort(SORTS[sortBy]||SORTS['Newest first']);
     $('form').innerHTML=`<p>Live trial submissions and illustrative samples are labelled separately. No automated score is evidence of value.</p>${choice('fd','Team',['',...new Set(register.map(e=>e.dept))],filterDept)}${choice('fs','Status',['',...TRIAL.statuses],filterStatus)}${choice('fo','Sort by',Object.keys(SORTS),sortBy)}${rows.length?`<div class="bulkbar"><label class="pickall"><input type="checkbox" id="pick-all"> ${picked.size?picked.size+' selected':'Select all '+rows.length}</label>${picked.size?`
       <div class="bulkform">
-        ${choice('bulk-status','Decision for all '+picked.size,TRIAL.statuses,'Not now')}
+        ${/* The default is the real first status, not an invented one.
+      "Not now" was written here as a plausible-sounding default and
+      every record refused with "Choose a valid status" - the gate
+      catching a name that exists nowhere in TRIAL.statuses. */''}
+        ${choice('bulk-status','Decision for all '+picked.size,TRIAL.statuses,'Screened')}
         ${choice('bulk-dept','Business review team',['',...E.DEPT_NAMES],'')}
         ${field('bulk-by','Your name',who())}${field('bulk-what','Decision / response')}
         ${field('bulk-why','Reason')}${field('bulk-next','Next step')}

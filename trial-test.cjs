@@ -234,3 +234,45 @@ test('nothing without a situation and a proposal can be saved', () => {
   assert.ok(/if\(registrable&&!state\.saved&&state\.searchState==='idle'\)searchRelated\(\)/.test(chat),
     'and so is the duplicate search, which would otherwise pay for nothing');
 });
+
+/* THE REVIEWER'S SIDE.
+   Measured on the live page before this: one record was 4081px tall,
+   the decision block 998px, and nine fields appeared for every
+   decision including a merge target whose own label read "(only for
+   Merged)". There were no checkboxes at all, so twenty records meant
+   twenty openings. */
+test('what a decision needs is read off the gates, not restated', () => {
+  const dom = fs.readFileSync(__dirname + '/trial-domain.js', 'utf8');
+  assert.ok(/function needs\(status\)/.test(dom), 'needs() exists beside review()');
+  assert.ok(/const api=\{[^}]*\bneeds\b/.test(dom), 'and is exported');
+  global.window = {};
+  delete require.cache[require.resolve('./trial-domain.js')];
+  require('./trial-domain.js');
+  const T = global.window.TRIAL;
+  /* every name needs() answers for must be a real status */
+  for (const s of T.statuses) assert.ok(T.needs(s), s);
+  assert.equal(T.needs('Screened').owner, false, 'a screening needs no owner');
+  assert.equal(T.needs('With the department').owner, true, 'an assignment does');
+  assert.equal(T.needs('Merged').related, true, 'a merge needs its target');
+  assert.equal(T.needs('In pilot').pilot, true, 'a pilot needs its baseline');
+});
+test('the bulk default is a real status', () => {
+  const rev = codeOf('live-review.js');
+  const m = rev.match(/choice\('bulk-status'[^)]*TRIAL\.statuses,'([^']+)'\)/);
+  assert.ok(m, 'the bulk status control exists');
+  global.window = {};
+  delete require.cache[require.resolve('./trial-domain.js')];
+  require('./trial-domain.js');
+  assert.ok(global.window.TRIAL.statuses.includes(m[1]),
+    `"${m[1]}" must be one of the real statuses, or every record refuses`);
+});
+test('bulk goes through the same gates, and names what refused', () => {
+  const rev = codeOf('live-review.js');
+  const from = rev.indexOf("$('bulk-apply').onclick");
+  assert.ok(from > 0, 'bulk apply exists');
+  const fn = rev.slice(from, from + 1200);
+  assert.ok(/TRIAL\.review\(/.test(fn), 'each record goes through review(), not around it');
+  assert.ok(/catch\(err\)\{ refused\.push/.test(fn), 'a refusal is captured, not swallowed');
+  assert.ok(/picked=new Set\(refused\.map/.test(fn), 'refused records stay selected');
+  assert.ok(!/force|skipGate|bypass/i.test(fn), 'and nothing bypasses the gates');
+});

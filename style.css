@@ -2,16 +2,27 @@
    IT Request Portal — concept prototype
    Design system: Swiss/minimal enterprise. Trust navy + signal
    green. Motion tokens are purpose-specific, never one-size.
+
+   THE BLUES ARE JOHNSON CONTROLS', TAKEN FROM THE LOGO.
+   Sampled from the rendered pixels of the mark on
+   johnsoncontrols.com: the wordmark is #1028a8 and the arc runs
+   through #1050b8 and #0870d0 to #0098e8, then teal and green.
+   --navy was #1e3a5f, which was nobody's blue.
+
+   One value works here for both roles, which is why this can be a
+   substitution and the dark theme could not be: --navy is text in
+   17 rules and a background in 8, and #1028a8 measures 11.1:1
+   against white either way round.
    ============================================================ */
 
 :root{
   /* ---- color ------------------------------------------------ */
-  --navy:#1e3a5f;
-  --navy-600:#254a76;
-  --navy-800:#15293f;
+  --navy:#1028a8;
+  --navy-600:#1050b8;
+  --navy-800:#0a1c6e;
   --ink:#0f172a;
-  --blue:#2563eb;
-  --blue-700:#1d4ed8;
+  --blue:#0870d0;
+  --blue-700:#00539e;
   --blue-50:#eef4ff;
   --green:#16a34a;
   --green-700:#15803d;

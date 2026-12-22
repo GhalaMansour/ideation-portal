@@ -409,3 +409,18 @@ test('the accent palette is the brand arc, cut where it stays readable', () => {
   assert.ok(!/#(00a8b8|30c898|50d058|70e000)/i.test(grad),
     'the arc below 3:1 is for shapes, never for text');
 });
+
+/* --navy was #1e3a5f, which was not Johnson Controls' blue. It is
+   now the wordmark blue taken from their logo. The substitution is
+   only safe because one value serves both roles here: --navy is
+   text in 17 rules and a background in 8, and #1028a8 measures
+   11.1:1 against white either way round. */
+test('the app blue is the brand blue', () => {
+  const base = fs.readFileSync(__dirname + '/style.css', 'utf8');
+  const decl = n => (base.match(new RegExp('--' + n + ':\\s*([^;]+);')) || [])[1];
+  assert.equal(decl('navy'), '#1028a8', 'the wordmark blue');
+  /* only in declarations: the old value is named in a comment on
+     purpose, so that the next person reading knows what changed */
+  const code = base.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/#1e3a5f/.test(code), 'and the invented navy is gone from the rules');
+});

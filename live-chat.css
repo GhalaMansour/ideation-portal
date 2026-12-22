@@ -177,7 +177,7 @@ fieldset.reviewer > legend { grid-column:1/-1; }
 }
 .is-opening .live-sub { max-width:40rem; margin:0 auto; color:#5b6b7f; font-size:1.02rem; line-height:1.55; }
 
-.starts { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; margin:1.5rem auto 0; max-width:44rem; }
+.starts { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; margin:1.5rem auto 0; max-width:54rem; }
 .start {
   border:1px solid #dde4ec; background:#fff; color:#2c4260;
   border-radius:999px; padding:.5rem .95rem; font-size:.92rem; cursor:pointer;
@@ -196,7 +196,12 @@ fieldset.reviewer > legend { grid-column:1/-1; }
   transition:opacity .25s ease;
 }
 .is-opening .live-compose:focus-within::before { opacity:1; }
-.is-opening .live-compose > * { position:relative; z-index:1; }
+/* Lift the composer's children above the focus aura - but NOT
+   .sr-only, which is positioned absolute on purpose. clip only
+   applies to an absolutely positioned box, so forcing every child
+   to relative un-hid the screen-reader label and printed "Message
+   your idea partner" on the page for everyone. */
+.is-opening .live-compose > *:not(.sr-only) { position:relative; z-index:1; }
 .is-opening .live-compose textarea {
   font-size:1.05rem; padding:1rem 1.05rem; border-radius:14px; border:1.5px solid #dde4ec;
   box-shadow:0 1px 2px rgba(19,52,92,.04);

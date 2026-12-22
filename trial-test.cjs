@@ -337,3 +337,16 @@ test('the quick starts prompt, they do not prefill', () => {
   assert.ok(!/t\.value\s*=/.test(wire), 'and never writes into the box');
   assert.ok(/t\.focus\(\)/.test(wire), 'and puts the cursor there');
 });
+
+/* clip only applies to an absolutely positioned box. A rule that
+   forced every composer child to position:relative un-hid the
+   screen-reader label, printing "Message your idea partner" on the
+   page for everyone. */
+test('nothing un-hides the screen-reader-only text', () => {
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  const bad = css.match(/^[^{\n]*\.live-compose > \*[^:{][^{]*\{[^}]*position:relative/m);
+  assert.ok(!bad, 'a blanket child rule must exclude .sr-only');
+  assert.ok(/\.live-compose > \*:not\(\.sr-only\) \{ position:relative/.test(css),
+    'the exclusion is explicit');
+  assert.ok(/\.sr-only\{position:absolute/.test(css), 'and sr-only stays absolute');
+});

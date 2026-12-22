@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<!-- ============================================================
+     THE USER GUIDE
+
+     One page, not a wiki of many. The product has two audiences
+     and about nine things worth explaining; split across pages
+     that is nine clicks and no way to search it. Here it is one
+     URL to send to a department, one Ctrl+F across the whole
+     thing, and a rail that tracks where you are.
+
+     Every screenshot is of the running product, taken from
+     https://ghalamansour.github.io/ideation-portal/ - not a
+     mock-up, and not redrawn. Where a figure shows a number or a
+     sentence the system wrote, that is what it wrote.
+     ============================================================ -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>User guide | Ideation Portal</title>
+<meta name="description" content="How to send an idea, how the conversation builds a proposal, how duplicates are found, and how reviewers decide. Johnson Controls Arabia Ideation Portal.">
+<link rel="stylesheet" href="../style.css">
+<style>
+/* The guide's own layout. It borrows the product's tokens, so a
+   palette change there reaches here, and adds nothing to the
+   product's own stylesheet. */
+.doc{ display:grid; grid-template-columns:1fr; gap:2rem; max-width:1180px; margin:0 auto; padding:0 1rem 5rem; }
+@media (min-width:1000px){
+  .doc{ grid-template-columns:230px minmax(0,1fr); gap:3rem; }
+  .doc-rail{ position:sticky; top:1.5rem; align-self:start; max-height:calc(100vh - 3rem); overflow:auto; }
+}
+.doc-rail ol{ list-style:none; margin:0; padding:0; border-inline-start:2px solid var(--line); }
+.doc-rail li{ margin:0; }
+.doc-rail a{
+  display:block; padding:.42rem .9rem; margin-inline-start:-2px;
+  border-inline-start:2px solid transparent; color:var(--muted-fg);
+  text-decoration:none; font-size:14px; line-height:1.35;
+}
+.doc-rail a:hover{ color:var(--navy); }
+.doc-rail a.on{ color:var(--navy); font-weight:600; border-inline-start-color:var(--navy); }
+.doc-rail .grp{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted-fg); padding:1.1rem .9rem .3rem; }
+
+.doc-body > section{ scroll-margin-top:1.5rem; padding-bottom:2.4rem; }
+.doc-body h2{ font-size:1.6rem; line-height:1.2; margin:0 0 .5rem; color:var(--navy); }
+.doc-body h3{ font-size:1.05rem; margin:1.6rem 0 .4rem; color:var(--navy); }
+.doc-body p, .doc-body li{ font-size:15.5px; line-height:1.65; color:var(--ink); }
+.doc-body .lede{ font-size:17px; color:var(--muted-fg); margin:0 0 1.2rem; }
+
+figure{ margin:1.3rem 0; }
+figure img{
+  display:block; width:100%; max-width:740px; height:auto;
+  border:1px solid var(--line); border-radius:10px;
+  box-shadow:0 1px 3px rgba(16,24,40,.06);
+}
+figcaption{ font-size:13.5px; color:var(--muted-fg); margin-top:.5rem; max-width:740px; }
+figcaption b{ color:var(--navy); font-weight:600; }
+
+/* Steps, which is most of this document. */
+.steps{ counter-reset:s; list-style:none; padding:0; margin:1rem 0; }
+.steps > li{ counter-increment:s; position:relative; padding-inline-start:2.4rem; margin-bottom:1rem; }
+.steps > li::before{
+  content:counter(s); position:absolute; inset-inline-start:0; top:.08rem;
+  width:1.65rem; height:1.65rem; border-radius:999px;
+  background:var(--navy); color:#fff; font-size:13px; font-weight:700;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.note{
+  border-inline-start:3px solid var(--navy); background:var(--blue-50);
+  padding:.85rem 1.1rem; border-radius:0 8px 8px 0; margin:1.1rem 0;
+  font-size:14.5px; line-height:1.6; max-width:740px;
+}
+.note b{ color:var(--navy); }
+.warn{ border-inline-start-color:var(--amber); background:var(--amber-50); }
+.warn b{ color:var(--amber); }
+
+table.ref{ border-collapse:collapse; width:100%; max-width:760px; margin:1rem 0; font-size:14.5px; }
+table.ref th, table.ref td{ text-align:start; padding:.55rem .7rem; border-bottom:1px solid var(--line); vertical-align:top; }
+table.ref th{ color:var(--navy); font-size:12px; letter-spacing:.07em; text-transform:uppercase; }
+table.ref td code{ font-family:var(--font-mono); font-size:13px; }
+
+.pill{ display:inline-block; padding:.1rem .5rem; border-radius:999px; font-size:12px; font-weight:600;
+       background:var(--muted); color:var(--navy); }
+.ar{ direction:rtl; text-align:right; font-size:15px; line-height:1.9; }
+.doc-top{ max-width:1180px; margin:0 auto; padding:2.4rem 1rem 1.4rem; }
+.doc-top h1{ font-size:clamp(1.9rem,4vw,2.6rem); margin:.3rem 0 .5rem; letter-spacing:-.02em; }
+.doc-top .eyebrow{ margin:0; }
+.doc-top .lede{ font-size:17.5px; color:var(--muted-fg); max-width:62ch; line-height:1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="../" class="brand"><span class="company">JOHNSON CONTROLS ARABIA</span><span>Ideation Portal</span></a>
+  <nav class="topnav" aria-label="Sections">
+    <button onclick="location.href='../'">Back to the portal</button>
+  </nav>
+</header>
+
+<div class="doc-top">
+  <p class="eyebrow">USER GUIDE</p>
+  <h1>How the Ideation Portal works</h1>
+  <p class="lede">Everything one page: how to send an idea, what the assistant does with it,
+  how the register answers when your idea already exists, and how a reviewer
+  decides. Every screenshot is of the running portal.</p>
+</div>
+
+<div class="doc">
+
+  <nav class="doc-rail" aria-label="Contents">
+    <p class="grp">If you have an idea</p>
+    <ol>
+      <li><a href="#start">1. Send an idea</a></li>
+      <li><a href="#conversation">2. The conversation</a></li>
+      <li><a href="#draft">3. The proposal, as it is written</a></li>
+      <li><a href="#correcting">4. Correcting it</a></li>
+      <li><a href="#duplicates">5. When it already exists</a></li>
+      <li><a href="#saving">6. Saving it</a></li>
+      <li><a href="#arabic">7. Writing in Arabic</a></li>
+    </ol>
+    <p class="grp">If you review ideas</p>
+    <ol start="8">
+      <li><a href="#register">8. The register</a></li>
+      <li><a href="#decision">9. Making a decision</a></li>
+      <li><a href="#bulk">10. Many at once</a></li>
+      <li><a href="#council">11. The council view</a></li>
+    </ol>
+    <p class="grp">Reference</p>
+    <ol start="12">
+      <li><a href="#statuses">12. Statuses</a></li>
+      <li><a href="#evidence">13. The evidence ladder</a></li>
+      <li><a href="#privacy">14. What leaves your browser</a></li>
+      <li><a href="#limits">15. What this trial is not</a></li>
+    </ol>
+  </nav>
+
+  <main class="doc-body">
+
+    <section id="start">
+      <h2>1. Send an idea</h2>
+      <p class="lede">One box. No form, no required fields, no category to pick.</p>
+      <figure>
+        <img src="img/01-opening.jpg" alt="The opening screen: a greeting, the question What could we do better, four starting suggestions, and a message box.">
+        <figcaption>The opening screen. The four chips are <b>prompts, not categories</b> &mdash; choosing one
+        changes the hint inside the box and never writes anything for you.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>Open the portal and stay on <b>Send an idea</b>.</li>
+        <li>Describe what happens today, the way you would tell a colleague. Plain sentences are enough.</li>
+        <li>Press <b>Send</b>.</li>
+      </ol>
+      <div class="note">
+        <b>You do not need to know the solution.</b> A problem with no proposed fix is a
+        valid submission; the assistant will help you turn it into one, or record it as a problem worth
+        somebody's attention.
+      </div>
+    </section>
+
+    <section id="conversation">
+      <h2>2. The conversation</h2>
+      <p class="lede">The assistant asks only what it cannot work out for itself.</p>
+      <p>If your first message already carries the problem, where it happens, how often, and
+      what it affects, it will write the draft immediately. If something important is missing,
+      it asks &mdash; and it asks about the thing it is missing, not a checklist.</p>
+      <figure>
+        <img src="img/03-questions.jpg" alt="A list of open questions, each paired with the role that would know the answer, and a suggested team.">
+        <figcaption>What it could not establish is listed as <b>open questions</b>, and each one names
+        the role who would know &mdash; so a reviewer knows who to ask, not just what is missing.</figcaption>
+      </figure>
+      <div class="note">
+        <b>It will not invent an answer.</b> If you ask it a policy question, or something only
+        HR or Finance can answer, it says so and points you at them rather than guessing.
+      </div>
+    </section>
+
+    <section id="draft">
+      <h2>3. The proposal, as it is written</h2>
+      <p class="lede">The document is built beside the conversation, not after it.</p>
+      <figure>
+        <img src="img/02-workspace.jpg" alt="Two columns: the conversation on the left, and the proposal being drafted on the right.">
+        <figcaption>On a wide screen the proposal sits beside the conversation and stays in view as you
+        scroll. On a narrow screen it follows underneath.</figcaption>
+      </figure>
+      <p>The draft always holds the same parts: the current situation, the idea, the desired
+      outcome, who is affected, what you reported, what is still to clarify, and a suggested team.</p>
+      <div class="note">
+        <b>Numbers you give are recorded as your current baseline, not as a saving.</b>
+        &ldquo;An hour a day between four of us&rdquo; is written down as what happens today. Nothing in the
+        draft claims what the change would save &mdash; that is measured later, if it is piloted.
+      </div>
+    </section>
+
+    <section id="correcting">
+      <h2>4. Correcting it</h2>
+      <p class="lede">Keep talking. The draft is rewritten and the parts that moved are marked.</p>
+      <ol class="steps">
+        <li>Type the correction in the box &mdash; &ldquo;it is six technicians, not four&rdquo;.</li>
+        <li>Press <b>Send</b>. The current proposal stays on screen, dimmed, while the new one is written.</li>
+        <li>The sections that changed are briefly outlined, so you can see what your words moved.</li>
+      </ol>
+      <p>Every version is kept. On a saved record, <b>Draft revision history</b> shows what changed
+      and when.</p>
+    </section>
+
+    <section id="duplicates">
+      <h2>5. When it already exists</h2>
+      <p class="lede">The register is searched for you, by meaning, before you save.</p>
+      <p>As soon as the draft has both a situation and a proposal, the portal compares it against
+      everything already in the register. It compares <b>meaning, not wording</b> &mdash; so a match is
+      found even when no words are shared, and even across languages.</p>
+      <figure>
+        <img src="img/05-duplicate.jpg" alt="An Arabic submission matched to an English record, with a bilingual explanation of why.">
+        <figcaption>An idea written in Arabic matched to a record written in English. The verdict is not a
+        score: a model reads both and says <b>why</b> it thinks they are the same problem.</figcaption>
+      </figure>
+      <div class="note">
+        <b>Nothing is merged or rejected automatically.</b> You are shown what already exists and asked
+        what is different about your case. A reviewer decides whether the two are really one.
+      </div>
+      <h3>What a verdict means</h3>
+      <table class="ref">
+        <tr><th>What you see</th><th>What it means</th></tr>
+        <tr><td><span class="pill">Possibly the same problem</span></td>
+            <td>A model read both and concluded they describe one problem. Say what is different in
+            your case, or add to the existing record instead.</td></tr>
+        <tr><td><span class="pill">Related</span></td>
+            <td>Same area, different problem. Both are worth having.</td></tr>
+        <tr><td><span class="pill">Nothing like this yet</span></td>
+            <td>No close match in the register.</td></tr>
+      </table>
+    </section>
+
+    <section id="saving">
+      <h2>6. Saving it</h2>
+      <ol class="steps">
+        <li>Put your name and team in the box under the proposal.</li>
+        <li>Press <b>Save proposal</b>. The record is given an id, <code>IDEA-0009</code> and so on.</li>
+      </ol>
+      <figure>
+        <img src="img/04-saved.jpg" alt="A confirmation reading Saved, IDEA-0009, with a note that it has not been sent to a team.">
+        <figcaption>The confirmation says plainly that nothing was sent to a team. In the trial, that is true.</figcaption>
+      </figure>
+      <div class="note warn">
+        <b>A proposal needs a situation and a proposal to be saveable.</b> A question, a complaint
+        with no suggestion, or a request for something personal will not produce a saveable record &mdash;
+        the assistant will tell you why, in its own words, rather than silently refusing.
+      </div>
+    </section>
+
+    <section id="arabic">
+      <h2>7. Writing in Arabic</h2>
+      <p class="lede">Talk in Arabic. The record is written in English.</p>
+      <p class="ar">اكتب فكرتك بالعربي عادي &mdash; المحادثة كلها ترد عليك بالعربي. لكن السجل نفسه
+      يُكتب بالإنجليزية، لأنها لغة العمل الرسمية والمراجعون يقرؤونها. وكلامك الأصلي محفوظ كما
+      كتبته، ويُستخدم في البحث عن التكرار، فلا يضيع المعنى في الترجمة.</p>
+      <p>So: the conversation follows you, the record is English, and your own words are kept and
+      used when the register is searched. You can see both in the figure in section 5 &mdash; the reply is
+      Arabic, the draft beside it is English.</p>
+    </section>
+
+    <section id="register">
+      <h2>8. The register</h2>
+      <p class="lede">Everything submitted, with the filters a reviewer actually uses.</p>
+      <figure>
+        <img src="img/06-register.jpg" alt="The register: a count of ideas, three filters on one line, select all, and the first record.">
+        <figcaption>Team, status and sort order sit on <b>one line</b>, so the first record is visible without
+        scrolling. Live trial submissions and illustrative samples are labelled separately.</figcaption>
+      </figure>
+      <p>Each row shows the id, its status, the suggested team, its evidence status, and how many
+      questions are still open. Clicking a row opens it.</p>
+    </section>
+
+    <section id="decision">
+      <h2>9. Making a decision</h2>
+      <p class="lede">The form shows the fields your decision needs, and no others.</p>
+      <figure>
+        <img src="img/08-decision.jpg" alt="The reviewer decision block: status, team, reviewer name, decision, reason and next step.">
+        <figcaption>Four fields for most decisions. Choosing a status that needs more &mdash; an owner, a due
+        date, a pilot result &mdash; <b>adds those fields as you choose it</b>, rather than showing all of them
+        to everyone all of the time.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>Choose a <b>status</b>. The form adjusts.</li>
+        <li>Fill the decision, the reason, and the next step. These four are always required.</li>
+        <li>Press <b>Save review</b>.</li>
+      </ol>
+      <div class="note">
+        <b>A reason is not optional.</b> Every status change carries who decided, what they decided,
+        why, and what happens next. <b>Review history</b> on the record keeps all of them.
+      </div>
+    </section>
+
+    <section id="bulk">
+      <h2>10. Many at once</h2>
+      <p class="lede">Select several records and give them one decision.</p>
+      <figure>
+        <img src="img/07-bulk.jpg" alt="Three records selected, with one decision form applying to all three.">
+        <figcaption>The same form, applied to the selection. Your name is remembered between visits.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>Tick the records, or <b>Select all</b>.</li>
+        <li>Fill the decision once.</li>
+        <li>Press <b>Apply</b>.</li>
+      </ol>
+      <div class="note">
+        <b>A bulk decision is not a shortcut past the rules.</b> Each record goes through exactly the
+        same checks as if you had opened it. Any that cannot take that decision &mdash; a record being
+        marked <i>Scaled</i> with no evidence recorded, for instance &mdash; are left untouched, stay selected,
+        and are listed back to you with the reason.
+      </div>
+    </section>
+
+    <section id="council">
+      <h2>11. The council view</h2>
+      <p class="lede">What has actually been checked, rather than how many ideas arrived.</p>
+      <figure>
+        <img src="img/09-council.jpg" alt="Council counters: trial submissions, sources recorded, evidence reviewed, baselines reviewed, pilot results, value validated.">
+        <figcaption>Each counter is a count of <b>human review</b>. Employee descriptions and AI drafts do
+        not raise any of them.</figcaption>
+      </figure>
+      <p>The counters are deliberately unflattering: a portal with fifty ideas and no recorded
+      sources has fifty ideas and no evidence, and this screen says so.</p>
+    </section>
+
+    <section id="statuses">
+      <h2>12. Statuses</h2>
+      <table class="ref">
+        <tr><th>Status</th><th>What it means</th><th>Also required</th></tr>
+        <tr><td><b>New</b></td><td>Submitted, not yet looked at.</td><td>&mdash;</td></tr>
+        <tr><td><b>Screened</b></td><td>Read by a reviewer, who recorded a decision.</td><td>&mdash;</td></tr>
+        <tr><td><b>With the department</b></td><td>Passed to a team to assess.</td><td>Owner, review date</td></tr>
+        <tr><td><b>Needs information</b></td><td>Waiting on an answer before it can move.</td><td>Owner, review date</td></tr>
+        <tr><td><b>Prioritized</b></td><td>Accepted into a plan.</td><td>&mdash;</td></tr>
+        <tr><td><b>In pilot</b></td><td>Being tried on a defined scope.</td><td>Owner, review date, pilot detail</td></tr>
+        <tr><td><b>Scaled</b></td><td>Adopted beyond the pilot.</td><td>Recorded evidence</td></tr>
+        <tr><td><b>Merged</b></td><td>Folded into another record.</td><td>The record it joins</td></tr>
+        <tr><td><b>Not proceeding</b></td><td>Closed, with a reason.</td><td>&mdash;</td></tr>
+      </table>
+      <p>Every decision also carries <b>who decided</b>, <b>what they decided</b>, <b>why</b>, and
+      <b>what happens next</b>, whatever the status.</p>
+    </section>
+
+    <section id="evidence">
+      <h2>13. The evidence ladder</h2>
+      <p class="lede">How much of a claim has actually been checked, in five steps.</p>
+      <table class="ref">
+        <tr><th>Rung</th><th>What it means</th></tr>
+        <tr><td><b>Employee-reported</b></td><td>Somebody said it. Nothing has been checked.</td></tr>
+        <tr><td><b>Documented</b></td><td>A source exists and is recorded.</td></tr>
+        <tr><td><b>Verified</b></td><td>A reviewer checked the source.</td></tr>
+        <tr><td><b>Baseline</b></td><td>Today's figure is measured, not estimated.</td></tr>
+        <tr><td><b>Measured</b></td><td>The change was measured against that baseline.</td></tr>
+        <tr><td><b>Validated</b></td><td>A reviewer confirmed the measurement holds.</td></tr>
+      </table>
+      <div class="note">
+        <b>A confident draft is not evidence.</b> A well-written proposal with a precise number is
+        still employee-reported until a reviewer records where the number came from.
+      </div>
+    </section>
+
+    <section id="privacy">
+      <h2>14. What leaves your browser</h2>
+      <p>During the trial, records are stored <b>in your own browser only</b>. They are not on a server,
+      not visible to colleagues, and not sent to any team.</p>
+      <p>Two things do leave, and the portal says so before you type:</p>
+      <ul>
+        <li>Your messages, so the assistant can reply &mdash; sent to Cloudflare and Claude.</li>
+        <li>The register entries your draft is compared against, so duplicates can be found.</li>
+      </ul>
+      <div class="note warn">
+        <b>Use fictional examples during the trial.</b> Do not put customer names, personal data, or
+        anything commercially sensitive into a trial submission.
+      </div>
+    </section>
+
+    <section id="limits">
+      <h2>15. What this trial is not</h2>
+      <ul>
+        <li><b>Not an approved process.</b> It is a concept prototype for the AI &amp; Digital
+            Transformation Council.</li>
+        <li><b>No notification is sent.</b> Saving a proposal does not reach a department.</li>
+        <li><b>Names are not authenticated.</b> A reviewer name is text somebody typed, not an identity.</li>
+        <li><b>Records are per-browser.</b> Clearing your browser data clears them.</li>
+        <li><b>No automated score is evidence of value.</b> A similarity number decides nothing on its own.</li>
+      </ul>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <span>Johnson Controls Arabia &middot; Ideation Portal &middot; concept prototype, not an approved process</span>
+  <a class="linky" href="../">Back to the portal</a>
+</footer>
+
+<script>
+/* The rail marks where you are. Scroll position rather than the
+   hash, so it is right when somebody scrolls instead of clicking,
+   and the last section can still light up at the bottom of the
+   page where it is too short to reach the top of the viewport. */
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.doc-rail a'));
+  var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  function mark() {
+    var best = 0, y = window.scrollY + 90;
+    secs.forEach(function (s, i) { if (s && s.offsetTop <= y) best = i; });
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) best = links.length - 1;
+    links.forEach(function (a, i) { a.classList.toggle('on', i === best); });
+  }
+  addEventListener('scroll', mark, { passive: true });
+  addEventListener('resize', mark);
+  mark();
+})();
+</script>
+</body>
+</html>

@@ -1704,3 +1704,4 @@ footer{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-
   .topnav{ width:100%; gap:0; }
   .topnav button{ padding:8px 10px; font-size:13.5px; }
 }
+.footlinks{ display:inline-flex; flex-wrap:wrap; align-items:center; gap:var(--s3); }

@@ -468,3 +468,45 @@ test('closing the explanation returns to the control that opened it', () => {
   assert.ok(/\$\('blueprint'\)\)\.scrollIntoView/.test(fn),
     'not at navsubmit, which now lives in the header bar');
 });
+
+/* The user guide. Its figures are screenshots of the running
+   product, so the checks that matter are that every figure it
+   references actually exists, that every rail link lands on a
+   section, and that the two things most easily got wrong in a
+   guide - the statuses and the evidence rungs - match what the
+   code enforces rather than what somebody remembered. */
+const DOC = () => fs.readFileSync(__dirname + '/docs/index.html', 'utf8');
+
+test('every figure in the guide is a file that exists', () => {
+  const srcs = [...DOC().matchAll(/<img src="(img\/[^"]+)"/g)].map(m => m[1]);
+  assert.ok(srcs.length >= 8, 'the guide shows the product, it does not only describe it');
+  for (const src of srcs)
+    assert.ok(fs.existsSync(__dirname + '/docs/' + src), 'missing figure: ' + src);
+});
+test('every figure carries alt text and a caption', () => {
+  const figs = [...DOC().matchAll(/<figure>[\s\S]*?<\/figure>/g)].map(m => m[0]);
+  for (const f of figs) {
+    const alt = (f.match(/alt="([^"]*)"/) || [, ''])[1];
+    assert.ok(alt.length > 20, 'a figure needs alt text that says what is in it');
+    assert.ok(/<figcaption>/.test(f), 'and a caption');
+  }
+});
+test('every contents link lands on a section that exists', () => {
+  const html = DOC();
+  const rail = (html.match(/class="doc-rail"[\s\S]*?<\/nav>/) || [''])[0];
+  const hrefs = (rail.match(/href="#([^"]+)"/g) || []).map(h => h.slice(7, -1));
+  assert.ok(hrefs.length >= 12, 'the guide covers both audiences and the reference');
+  for (const id of hrefs)
+    assert.ok(html.includes('id="' + id + '"'), 'contents points at a missing section: ' + id);
+});
+test('the guide names the statuses the code actually enforces', () => {
+  const html = DOC();
+  for (const st of TRIAL.statuses)
+    assert.ok(html.includes('<b>' + st + '</b>'), 'the guide omits the status: ' + st);
+});
+test('the guide states what leaves the browser', () => {
+  const html = DOC();
+  assert.ok(/Cloudflare/.test(html) && /Claude/.test(html), 'it names where messages go');
+  assert.ok(/fictional/i.test(html), 'and it repeats the trial warning');
+  assert.ok(/not an approved process/.test(html), 'and that this is not an approved process');
+});

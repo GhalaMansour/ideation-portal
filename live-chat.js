@@ -13,14 +13,20 @@
      link you hand to somebody must never do. */
   if (!endpoint) return;
   let state;
-  const fresh = () => ({messages:[],draft:null,assessment:null,meta:null,text:'',busy:false,error:'',retryMode:null,saved:null,name:'',similar:[],versions:[],searchState:'idle'});
+  const fresh = () => ({messages:[],draft:null,assessment:null,meta:null,text:'',busy:false,error:'',retryMode:null,saved:null,name:'',similar:[],versions:[],searchState:'idle',searchConsent:null});
   state=fresh();
   const ar = () => /[\u0621-\u064a]/.test(state.messages.filter(m=>m.role==='user').at(-1)?.content||state.text);
   const say = (en,arabic) => ar()?arabic:en;
   const html = text => esc(text).replace(/\n/g,'<br>');
   const bubble = (role,text) => `<div class="live-message ${role}"><span class="live-speaker">${role==='user'?'You':'Idea partner'}</span><div dir="auto">${html(text)}</div></div>`;
   const list = items => TRIAL.cleanList(items).length?`<ul>${TRIAL.cleanList(items).map(x=>`<li>${html(x)}</li>`).join('')}</ul>`:'';
-  function draftHTML(d) {
+  /* `label` because a reviewer opening a saved record was shown
+     "YOUR PROPOSAL · DRAFT". It is not theirs and it is not a draft
+     once it has an id - the reviewer's screen reused the submitter's
+     renderer and inherited its heading. */
+  /* A saved record is not a draft and is not the reader's. */
+  const statusOf = e => (e && e.status) || 'Submitted';
+  function draftHTML(d, label) {
     d=TRIAL.cleanDraft(d);
     /* No note about the language. English is simply what the
        record is in, and a line explaining that to an Arabic speaker
@@ -28,7 +34,7 @@
        put Arabic in the record by hand in any case: there are no
        editable draft fields, so a correction goes back through the
        conversation and the model rewrites the draft in English. */
-    return `<section class="live-draft" aria-label="Proposal draft"><div class="live-draft-label">YOUR PROPOSAL · DRAFT</div><h3 dir="auto">${html(d.title)}</h3>
+    return `<section class="live-draft" aria-label="Proposal draft"><div class="live-draft-label">${esc(label || 'YOUR PROPOSAL · DRAFT')}</div><h3 dir="auto">${html(d.title)}</h3>
       ${[['Current situation',d.situation],['The idea',d.proposal],['Desired outcome',d.outcome]].filter(([,v])=>v).map(([label,v])=>`<div class="live-draft-section"><h4>${label}</h4><p dir="auto">${html(v)}</p></div>`).join('')}
       ${d.affected.length?`<div class="live-draft-section"><h4>People affected</h4><div dir="auto">${list(d.affected)}</div></div>`:''}
       ${d.evidence.length?`<div class="live-draft-section"><h4>Current-state observations you reported</h4><div dir="auto">${list(d.evidence)}</div></div>`:''}
@@ -66,7 +72,13 @@
   }
   async function searchRelated(){
     if(!state.draft||state.busy)return;
-    if(!confirm('Trial data only: confirm this idea and the browser register contain fictional examples. Search sends their text to Cloudflare, then up to 3 candidate ideas to Claude for comparison.'))return;
+    /* Consent is asked in the page, not with confirm(). A native
+       dialog cannot be styled, cannot be read in the employee's
+       language, blocks the whole tab, and is dismissed by anything
+       that suppresses dialogs - which is exactly what happened while
+       testing this: the browser answered Cancel and the search
+       silently did nothing. Consent that can vanish is not consent. */
+    if(!state.searchConsent){state.searchConsent='asked';paint();return;}
     state.searchState='loading';state.busy=true;paint();
     try{
       const candidates=register.slice(0,96).map(e=>({id:e.id,text:e.problem}));
@@ -99,7 +111,11 @@
     const pending=state.busy?`<div class="live-pending" role="status">${say('Thinking about your idea…','أراجع فكرتك…')}</div>`:'';
     const error=state.error?`<div class="live-error" role="alert" dir="auto">${html(state.error)}${state.retryMode?'<button id="live-retry">Try again</button>':''}</div>`:'';
     const draft=state.draft?draftHTML(state.draft):'';
-    const related=state.draft&&!state.saved?`<section class="live-related"><button id="live-related" ${state.busy?'disabled':''}>${state.searchState==='loading'?'Looking for related ideas…':'Find related ideas'}</button>${state.searchState==='error'?'<p>Search is unavailable. You can still save and try again later.</p>':''}${state.searchState==='done'&&!state.similar.length?'<p>No closely related ideas found in this browser’s register.</p>':''}${state.similar.map(x=>`<div class="notice"><b>${esc(x.id)} · ${x.relation==='same_problem'?'Potentially the same problem':'Related opportunity'}</b><p dir="auto">${html(x.reason)}</p></div>`).join('')}${state.similar.length?'<p>Tell me what is different in your case. Your idea will not be rejected or merged automatically.</p>':''}</section>`:'';
+    const related=state.draft&&!state.saved?`<section class="live-related"><button id="live-related" ${state.busy?'disabled':''}>${state.searchState==='loading'?'Looking for related ideas…':'Find related ideas'}</button>${state.searchConsent==='asked'?`<div class="live-consent"><p dir="auto">${esc(say(
+          'Trial data only. This sends the text of your idea, and up to three candidate ideas from this browser\u2019s register, to Cloudflare and then to Claude to compare. Confirm they are fictional examples.',
+          '\u0628\u064a\u0627\u0646\u0627\u062a \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0641\u0642\u0637. \u0647\u0630\u0627 \u064a\u0631\u0633\u0644 \u0646\u0635 \u0641\u0643\u0631\u062a\u0643\u060c \u0648\u0644\u063a\u0627\u064a\u0629 \u062b\u0644\u0627\u062b \u0623\u0641\u0643\u0627\u0631 \u0645\u0646 \u0633\u062c\u0644 \u0647\u0630\u0627 \u0627\u0644\u0645\u062a\u0635\u0641\u062d\u060c \u0625\u0644\u0649 Cloudflare \u062b\u0645 \u0625\u0644\u0649 Claude \u0644\u0644\u0645\u0642\u0627\u0631\u0646\u0629. \u0623\u0643\u0651\u062f \u0623\u0646\u0647\u0627 \u0623\u0645\u062b\u0644\u0629 \u063a\u064a\u0631 \u062d\u0642\u064a\u0642\u064a\u0629.'))}</p>
+        <button id="live-consent-yes" class="primary">${esc(say('Confirm and search','\u0623\u0643\u0651\u062f \u0648\u0627\u0628\u062d\u062b'))}</button>
+        <button id="live-consent-no" class="quiet">${esc(say('Cancel','\u0625\u0644\u063a\u0627\u0621'))}</button></div>`:''}${state.searchState==='error'?'<p>Search is unavailable. You can still save and try again later.</p>':''}${state.searchState==='done'&&!state.similar.length?'<p>No closely related ideas found in this browser’s register.</p>':''}${state.similar.map(x=>`<div class="notice"><b>${esc(x.id)} · ${x.relation==='same_problem'?'Potentially the same problem':'Related opportunity'}</b><p dir="auto">${html(x.reason)}</p></div>`).join('')}${state.similar.length?'<p>Tell me what is different in your case. Your idea will not be rejected or merged automatically.</p>':''}</section>`:'';
     const saved=state.saved?`<div class="live-saved" role="status"><h3>Saved · ${esc(state.saved)}</h3><p>Your proposal is saved in this browser for the trial. It has not been sent to a team.</p><button id="live-open-record">Open proposal</button></div>`:'';
     const composer=state.saved?'':`<div class="live-compose"><label class="sr-only" for="live-input">Message your idea partner</label><textarea id="live-input" dir="auto" rows="3" maxlength="6000" ${state.busy?'disabled':''} placeholder="${state.draft?'Add a correction or something you want to change…':'Tell me about your idea or what happens today…'}">${esc(state.text)}</textarea><div class="live-compose-actions"><span>English or العربية</span><button id="live-send" class="primary" ${state.busy?'disabled':''}>Send <span aria-hidden="true">↗</span></button></div></div>`;
     const review=state.draft&&!state.saved?`<div class="live-review"><label for="live-name">Your name and team</label><input id="live-name" value="${esc(state.name)}" autocomplete="name"><button id="live-save" class="primary">Save proposal</button></div>`:'';
@@ -114,6 +130,8 @@
     if($('live-name'))$('live-name').oninput=e=>{state.name=e.target.value;};
     if($('live-save'))$('live-save').onclick=saveProposal;
     if($('live-related'))$('live-related').onclick=searchRelated;
+    if($('live-consent-yes'))$('live-consent-yes').onclick=()=>{state.searchConsent='given';searchRelated();};
+    if($('live-consent-no'))$('live-consent-no').onclick=()=>{state.searchConsent=null;paint();};
     if($('live-open-record'))$('live-open-record').onclick=()=>{selected=state.saved;view='entry';render();};
   };
   function bindNew(){if($('live-new'))$('live-new').onclick=()=>{if(state.busy)return;if(state.messages.length&&!state.saved&&!confirm('Start a new conversation? Your unsaved draft will be cleared.'))return;state=fresh();paint();};}
@@ -122,7 +140,7 @@
   renderEntry=function(){const e=register.find(x=>x.id===selected);if(!e?.live)return originalEntry();
     $('rid').textContent=e.id+' · '+e.submitter;$('rtitle').textContent=e.draft.title;$('status').textContent=e.status;$('steps').innerHTML='';$('role').textContent='PROPOSAL REVIEW';$('heading').textContent='Facts, open questions and next steps';
     const previousAssessment=state.assessment;state.assessment=e.assessment;
-    $('form').innerHTML=draftHTML(e.draft)+`<div class="notice"><b>Suggested ownership · requires confirmation</b><p>${esc(e.dept)} · ${esc(e.level||'Scope needs review')}</p><p dir="auto">${html(e.why)}</p><p>Model: ${esc(e.model)}. Employee statements have not been independently verified.</p></div><details><summary>Original conversation</summary>${e.conversation.map(m=>bubble(m.role,m.content)).join('')}</details>`;
+    $('form').innerHTML=draftHTML(e.draft, esc(e.id)+' \u00b7 '+String(statusOf(e)).toUpperCase())+`<div class="notice"><b>Suggested ownership · requires confirmation</b><p>${esc(e.dept)} · ${esc(e.level||'Scope needs review')}</p><p dir="auto">${html(e.why)}</p><p>Model: ${esc(e.model)}. Employee statements have not been independently verified.</p></div><details><summary>Original conversation</summary>${e.conversation.map(m=>bubble(m.role,m.content)).join('')}</details>`;
     state.assessment=previousAssessment;
     act('Back to register',()=>{view='register';render();});
   };

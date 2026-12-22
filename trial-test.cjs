@@ -116,3 +116,21 @@ test('nothing still sends the removed trial code', () => {
     assert.ok(!/X-Demo-Token|DEMO_ACCESS_TOKEN|IDEATION_TRIAL_TOKEN/.test(text), f);
   }
 });
+
+/* Consent must be asked in the page. A native confirm() cannot be
+   styled or translated, blocks the tab, and is auto-dismissed by
+   anything that suppresses dialogs - which is what happened while
+   testing: the browser answered Cancel and the search silently did
+   nothing. Consent that can vanish is not consent. */
+test('consent for the related search is asked in the page', () => {
+  const chat = fs.readFileSync(__dirname + '/live-chat.js', 'utf8');
+  const from = chat.indexOf('async function searchRelated');
+  const fn = chat.slice(from, from + 1200);
+  assert.ok(!/confirm\(/.test(fn), 'no native dialog in the search path');
+  assert.ok(/searchConsent/.test(fn), 'consent is state the page can render');
+});
+test('a saved record is not labelled as the reader-s draft', () => {
+  const chat = fs.readFileSync(__dirname + '/live-chat.js', 'utf8');
+  assert.ok(/draftHTML\(e\.draft, /.test(chat),
+    'the reviewer-s record must pass its own label, not inherit YOUR PROPOSAL - DRAFT');
+});

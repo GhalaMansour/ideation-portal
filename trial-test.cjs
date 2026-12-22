@@ -367,15 +367,17 @@ test('the new interface uses tokens, not colour values', () => {
   /* The dark theme lives in style.css, where this project's design
      system is declared. Overriding it anywhere else would mean a
      second set of names for the same colours. */
-  const base = fs.readFileSync(__dirname + '/style.css', 'utf8');
-  assert.ok(/@media \(prefers-color-scheme:dark\)/.test(base), 'a dark theme overrides the system');
   assert.ok(!/^\s*--(ink|line|line-strong):/m.test(css),
     'and this sheet must not redeclare names the design system already owns');
 });
-test('dark mode redefines tokens, it does not restate rules', () => {
-  const css = fs.readFileSync(__dirname + '/style.css', 'utf8');
-  const i = css.indexOf('@media (prefers-color-scheme:dark)');
-  const block = css.slice(i, css.indexOf('\n}\n', css.indexOf('{', i + 40)) + 3);
-  assert.ok(!/\.[a-z-]+\s*\{/.test(block.replace(/:root\s*\{/, '')),
-    'the dark block declares tokens only, no new selectors');
+/* Dark was attempted twice and measured twice - 11 then 10 of 21
+   text elements below WCAG contrast - and is not shipped, because
+   --navy and --ink each serve as both a background and a text
+   colour and cannot be flipped until those roles are split. This
+   check keeps a half-working theme from reappearing by accident. */
+test('no dark theme ships until the token roles are split', () => {
+  const base = fs.readFileSync(__dirname + '/style.css', 'utf8');
+  if (!/prefers-color-scheme\s*:\s*dark/.test(base)) return;
+  assert.ok(/--surface-navy/.test(base) && /--text-navy/.test(base),
+    'a dark theme needs the surface and text roles separated first');
 });

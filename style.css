@@ -1593,51 +1593,24 @@ main > .tour .cases { margin-top: 1rem; }
    question is being put. */
 .q .lead { color: #4a5a70; font-weight: 500; }
 
-/* ============================================================
-   THE SAME SYSTEM AFTER DARK
 
-   Measured first, not designed first. With only the component
-   colours flipped, 11 of 21 text elements on the opening screen
-   failed WCAG contrast - the header read navy-on-near-black at
-   1.55:1, the card stayed white behind light text at 1.26:1, and
-   the nav was unreadable. A half-dark page is worse than none.
+/* DARK IS NOT SHIPPED, AND HERE IS WHY.
 
-   The tokens above ARE the design system, so dark is an override
-   of them and nothing else: no second stylesheet, no duplicated
-   rules, and every component that already uses a token follows
-   without being touched. Header, nav, card and footer included,
-   because those are what make a page read as light.
+   Two attempts, both measured on the live page: 11 of 21 text
+   elements failed WCAG contrast, then 10. Not a matter of picking
+   better values. --navy and --ink each serve as a BACKGROUND in
+   some rules and as TEXT in others - navy is the header behind
+   white text, and it is also the colour of the nav labels and the
+   headings. Flip the value and whichever role you did not have in
+   mind breaks. The second attempt turned the nav into #172636 text
+   on a #111a24 card: 1.14:1, invisible.
 
-   Not an inversion. Navy is the brand and it survives as the
-   header, lifted just enough to separate from the ground; blue is
-   raised so it still carries; the status tints are darkened rather
-   than lightened so a green chip stays green instead of glowing.
-   ============================================================ */
-@media (prefers-color-scheme:dark){
-  :root{
-    --navy:#172636;
-    --navy-600:#20334a;
-    --navy-800:#0f1a26;
-    --ink:#e6eef8;
-    --blue:#5aa9ef;
-    --blue-700:#7cbdf5;
-    --blue-50:#152638;
-    --green:#4ec07a;
-    --green-700:#6fd195;
-    --green-50:#13261a;
-    --amber:#e0a44a;
-    --amber-50:#2a2015;
-    --red:#f0756b;
-    --red-50:#2c1818;
+   Shipping it properly means splitting the roles first - a
+   --surface-navy apart from a --text-navy, through all 140 colour
+   uses in this file - and that is a refactor of the theme that
+   ships, for a theme that does not. Left undone and named, rather
+   than left half-working on the live page.
 
-    --bg:#0b1018;
-    --card:#111a24;
-    --muted:#18242f;
-    --muted-fg:#a6b6c8;
-    --line:#293643;
-    --line-strong:#3a4a5a;
-  }
-  /* The header is painted, not tokenised, so it is named here. */
-  header{ background:var(--navy-800); }
-  body{ color-scheme:dark; }
-}
+   What the attempt did leave behind is worth keeping: the token
+   collision it exposed (see live-chat.css) was changing colours in
+   the LIGHT theme, which nobody had noticed. */

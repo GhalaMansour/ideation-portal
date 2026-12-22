@@ -381,3 +381,14 @@ test('no dark theme ships until the token roles are split', () => {
   assert.ok(/--surface-navy/.test(base) && /--text-navy/.test(base),
     'a dark theme needs the surface and text roles separated first');
 });
+
+/* Contrast was measured on the live page, and the two values that
+   failed were corrected here. Keeping the measured values in a
+   check means a later palette edit that reintroduces a washed-out
+   greeting or a too-light gradient end fails before it ships. */
+test('the text colours that were measured too light stay corrected', () => {
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  assert.ok(!/--ink-4:\s*#7b8ca0/.test(css), 'the greeting was 3.44:1 against white');
+  assert.ok(!/--accent-far:\s*#2aa0a6/.test(css), "the gradient's teal end was 2.9:1");
+  assert.ok(!/#748594/.test(css), 'the language and trial notes were 3.8:1');
+});

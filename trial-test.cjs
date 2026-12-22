@@ -122,9 +122,17 @@ test('nothing still sends the removed trial code', () => {
    anything that suppresses dialogs - which is what happened while
    testing: the browser answered Cancel and the search silently did
    nothing. Consent that can vanish is not consent. */
+/* Strip the comments first. The first version of this check read
+   the file as text and failed on the word confirm( inside the very
+   comment explaining why confirm() was removed. A test that reads
+   source has to read the CODE, not the prose around it. */
+const codeOf = file => fs.readFileSync(__dirname + '/' + file, 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/.*$/gm, '');
 test('consent for the related search is asked in the page', () => {
-  const chat = fs.readFileSync(__dirname + '/live-chat.js', 'utf8');
+  const chat = codeOf('live-chat.js');
   const from = chat.indexOf('async function searchRelated');
+  assert.ok(from >= 0, 'searchRelated must exist');
   const fn = chat.slice(from, from + 1200);
   assert.ok(!/confirm\(/.test(fn), 'no native dialog in the search path');
   assert.ok(/searchConsent/.test(fn), 'consent is state the page can render');

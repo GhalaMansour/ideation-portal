@@ -1,5 +1,5 @@
 import { SYSTEM, schema, prepare, finish } from './conversation.mjs';
-export const VERSION = 'live-conversation-2';
+export const VERSION = 'live-conversation-3';
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const json = (body,status,headers) => new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...headers}});
 async function readBody(request) {

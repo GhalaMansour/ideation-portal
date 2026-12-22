@@ -260,7 +260,33 @@
     document.querySelector('.workspace').classList.add('live-workspace');
     const intro=document.querySelector('.intro');if(intro)intro.hidden=true;
     const scaffold=`<div class="live-top"><div><span class="live-kicker">IDEATION</span><h2>A better way starts here.</h2></div><button id="live-new" class="quiet" type="button">New conversation</button></div>`;
-    const welcome=state.messages.length?'':`<div class="live-welcome"><span class="live-avatar" aria-hidden="true">✦</span><h3>What would you like to improve?</h3><p>A problem you’ve noticed. An idea you’d like to explore.<br>Tell me where you’d like to start.</p></div>`;
+    /* THE OPENING.
+
+       It used to be a heading and two lines of instruction above a
+       box. The box is the only thing on this screen that does
+       anything, so the box is the screen.
+
+       The four starts do NOT write his idea for him. Each one sets
+       the placeholder and puts the cursor in the box: it kills the
+       blank page without putting words in his mouth, which matters
+       in a register where the whole value is that the words are
+       his. Prefilled sentences would come back as thirty
+       submissions that all start the same way. */
+    const hour = new Date().getHours();
+    const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const STARTS = [
+      ['Something that wastes time',   'What takes longer than it should, and how often does it happen?'],
+      ['Something that goes wrong',    'What goes wrong, how often, and who has to fix it afterwards?'],
+      ['An idea you have had',         'What would you change, and what makes you think it would work?'],
+      ['Something you need',           'What do you need, what for, and what are you doing instead today?']
+    ];
+    const welcome=state.messages.length?'':`<div class="live-welcome">
+      <p class="live-greet">${greet}.</p>
+      <h3>What could we do better?</h3>
+      <p class="live-sub">Describe it the way you would to a colleague. I will ask what I need and write it up for the review team.</p>
+      <div class="starts">${STARTS.map(([label,hint],i)=>
+        `<button type="button" class="start" data-hint="${esc(hint)}">${esc(label)}</button>`).join('')}</div>
+    </div>`;
     const thread=state.messages.map(m=>bubble(m.role,m.content)).join('');
     const pending=state.busy?`<div class="live-pending" role="status">${say('Thinking about your idea…','أراجع فكرتك…')}</div>`:'';
     const error=state.error?`<div class="live-error" role="alert" dir="auto">${html(state.error)}${state.retryMode?'<button id="live-retry">Try again</button>':''}</div>`:'';
@@ -325,7 +351,7 @@
     const doc  = draft+related+saved+review;
     const workspace = state.draft
       ? `<div class="ws"><div class="ws-talk">${talk}</div><div class="ws-doc">${doc}</div></div>`
-      : `<div class="ws ws-one"><div class="ws-talk">${talk}</div>${doc}</div>`;
+      : `<div class="ws ws-one${state.messages.length?'':' is-opening'}"><div class="ws-talk">${talk}</div>${doc}</div>`;
     $('form').innerHTML=scaffold+workspace+
       (!state.draft&&state.messages.length&&!state.busy&&!state.saved?'<button id="live-draft" class="quiet">Prepare my draft</button>':'')+
       `<p class="live-trial-note">${esc(say(
@@ -334,6 +360,14 @@
     bindNew();
     const input=$('live-input');if(input){input.oninput=()=>{state.text=input.value;input.style.height='auto';input.style.height=Math.min(input.scrollHeight,210)+'px';};input.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();sendMessage();}};}
     if($('live-send'))$('live-send').onclick=sendMessage;
+    /* A start sets the placeholder and takes the cursor there. It
+       writes nothing, so what ends up in the register is his. */
+    document.querySelectorAll('.start').forEach(b=>b.onclick=()=>{
+      const t=$('live-input'); if(!t)return;
+      t.placeholder=b.dataset.hint;
+      document.querySelectorAll('.start').forEach(x=>x.classList.toggle('on',x===b));
+      t.focus();
+    });
     if($('live-retry'))$('live-retry').onclick=()=>call(state.retryMode);
     if($('live-draft'))$('live-draft').onclick=()=>call('draft');
     if($('live-name'))$('live-name').oninput=e=>{state.name=e.target.value;};

@@ -323,3 +323,17 @@ test('reduced motion is honoured, and loses no meaning', () => {
   assert.ok(/\.is-changed \{ border-inline-start-color/.test(block),
     'but the changed section keeps its mark, which carries meaning');
 });
+
+/* The opening writes nothing for the employee. The whole value of
+   this register is that the words are his; prefilled sentences
+   would come back as thirty submissions that all start the same
+   way. A start sets a placeholder and takes the cursor there. */
+test('the quick starts prompt, they do not prefill', () => {
+  const chat = codeOf('live-chat.js');
+  const i = chat.indexOf('const STARTS');
+  assert.ok(i > 0, 'the starts exist');
+  const wire = chat.slice(chat.indexOf("document.querySelectorAll('.start')"), chat.indexOf("document.querySelectorAll('.start')") + 420);
+  assert.ok(/t\.placeholder=b\.dataset\.hint/.test(wire), 'a start sets the placeholder');
+  assert.ok(!/t\.value\s*=/.test(wire), 'and never writes into the box');
+  assert.ok(/t\.focus\(\)/.test(wire), 'and puts the cursor there');
+});

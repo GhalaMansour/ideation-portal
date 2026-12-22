@@ -154,3 +154,57 @@ fieldset.reviewer > legend { grid-column:1/-1; }
   .live-pending::before { opacity:1; box-shadow:.7rem 0 0 #1a73c7, 1.4rem 0 0 #1a73c7; }
   * { transition-duration:.01ms !important; }
 }
+
+/* ============================================================
+   THE OPENING
+
+   The box is the only thing on this screen that does anything,
+   so the box is the screen. Everything else is there to make
+   starting feel like talking rather than filing.
+   ============================================================ */
+.is-opening .live-welcome { text-align:center; padding:3.2rem 1rem 1.4rem; }
+.is-opening .live-greet {
+  font-size:.82rem; letter-spacing:.14em; text-transform:uppercase;
+  color:#7b8ca0; margin:0 0 .5rem;
+}
+.is-opening .live-welcome h3 {
+  font-size:clamp(1.9rem, 4.2vw, 2.9rem); line-height:1.12; letter-spacing:-.02em;
+  margin:0 0 .7rem; font-weight:600;
+  /* A quiet gradient on the one line that asks the question. It is
+     the only place on the page that uses one. */
+  background:linear-gradient(100deg,#13345c 0%,#1a73c7 55%,#2aa0a6 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.is-opening .live-sub { max-width:40rem; margin:0 auto; color:#5b6b7f; font-size:1.02rem; line-height:1.55; }
+
+.starts { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; margin:1.5rem auto 0; max-width:44rem; }
+.start {
+  border:1px solid #dde4ec; background:#fff; color:#2c4260;
+  border-radius:999px; padding:.5rem .95rem; font-size:.92rem; cursor:pointer;
+  transition:border-color .12s ease, background .12s ease, transform .12s ease, box-shadow .12s ease;
+}
+.start:hover { border-color:#1a73c7; background:#f4f9ff; transform:translateY(-1px); box-shadow:0 2px 10px rgba(26,115,199,.1); }
+.start.on { border-color:#1a73c7; background:#eaf4ff; color:#13345c; font-weight:600; }
+.start:focus-visible { outline:2px solid #1a73c7; outline-offset:2px; }
+
+/* The composer, as the hero. An aura that only answers focus -
+   nothing moves on its own, and nothing moves once he is typing. */
+.is-opening .live-compose { max-width:46rem; margin:1.5rem auto 0; position:relative; }
+.is-opening .live-compose::before {
+  content:''; position:absolute; inset:-14px; border-radius:22px; z-index:0; opacity:0;
+  background:radial-gradient(60% 120% at 50% 0%, rgba(26,115,199,.16), transparent 70%);
+  transition:opacity .25s ease;
+}
+.is-opening .live-compose:focus-within::before { opacity:1; }
+.is-opening .live-compose > * { position:relative; z-index:1; }
+.is-opening .live-compose textarea {
+  font-size:1.05rem; padding:1rem 1.05rem; border-radius:14px; border:1.5px solid #dde4ec;
+  box-shadow:0 1px 2px rgba(19,52,92,.04);
+  transition:border-color .16s ease, box-shadow .16s ease;
+}
+.is-opening .live-compose textarea:focus { border-color:#1a73c7; box-shadow:0 6px 26px rgba(26,115,199,.13); outline:none; }
+
+@media (prefers-reduced-motion:reduce){
+  .start, .is-opening .live-compose::before, .is-opening .live-compose textarea { transition:none; }
+  .start:hover { transform:none; }
+}

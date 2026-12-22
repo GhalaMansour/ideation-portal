@@ -364,10 +364,16 @@ test('the new interface uses tokens, not colour values', () => {
   assert.equal(literals.length, 0,
     'no colour values in the new blocks, found: ' + literals.join(', '));
   assert.ok(/:root\{[\s\S]*--accent:/.test(css), 'the palette is declared once');
-  assert.ok(/@media \(prefers-color-scheme:dark\)/.test(css), 'and a dark theme overrides it');
+  /* The dark theme lives in style.css, where this project's design
+     system is declared. Overriding it anywhere else would mean a
+     second set of names for the same colours. */
+  const base = fs.readFileSync(__dirname + '/style.css', 'utf8');
+  assert.ok(/@media \(prefers-color-scheme:dark\)/.test(base), 'a dark theme overrides the system');
+  assert.ok(!/^\s*--(ink|line|line-strong):/m.test(css),
+    'and this sheet must not redeclare names the design system already owns');
 });
 test('dark mode redefines tokens, it does not restate rules', () => {
-  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  const css = fs.readFileSync(__dirname + '/style.css', 'utf8');
   const i = css.indexOf('@media (prefers-color-scheme:dark)');
   const block = css.slice(i, css.indexOf('\n}\n', css.indexOf('{', i + 40)) + 3);
   assert.ok(!/\.[a-z-]+\s*\{/.test(block.replace(/:root\s*\{/, '')),

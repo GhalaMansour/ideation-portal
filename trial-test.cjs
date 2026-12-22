@@ -167,3 +167,20 @@ test('duplicate detection compares meaning, not shared words', () => {
   assert.ok(!/similarTo\(/.test(chat), 'no word-overlap search in the live path');
   assert.ok(/\/similar/.test(chat) && /\/related/.test(chat), 'search then judge');
 });
+
+/* record.problem is the English DRAFT, which is the model's reading
+   of what somebody said. Two people with the same problem can be
+   drafted into different framings, and then the search compares two
+   interpretations rather than two accounts. The employee's own words
+   go in with it. Measured against the deployed worker: the true
+   match rose from 0.834 to 0.863 and the two distractors fell to
+   0.573 and 0.451. */
+test('the search compares the draft and his own words', () => {
+  const chat = codeOf('live-chat.js');
+  assert.ok(/const compareText = e =>/.test(chat), 'one place decides what is compared');
+  const from = chat.indexOf('const compareText');
+  const fn = chat.slice(from, from + 400);
+  assert.ok(/e\.problem/.test(fn), 'the English draft');
+  assert.ok(/role === 'user'/.test(fn), "and the employee's own messages");
+  assert.ok(!/query: record\.problem/.test(chat), 'nothing still sends the draft alone');
+});

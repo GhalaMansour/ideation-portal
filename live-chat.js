@@ -107,6 +107,29 @@
      call - so running it on every save costs almost nothing. The
      expensive part, Claude explaining HOW two ideas overlap, stays
      a button, pressed by the reviewer who is actually deciding. */
+  /* WHAT GETS COMPARED.
+
+     record.problem is the English draft - title, situation,
+     proposal, outcome. Comparing drafts to drafts is consistent,
+     and both sides are in the record language.
+
+     But a draft is the MODEL'S reading of what somebody said. Two
+     people with the same problem can be drafted into different
+     framings, and then the search compares two interpretations
+     rather than two accounts. So the employee's own words go in
+     too, underneath: they are what he actually wrote, and they
+     catch the case where the drafting drifted.
+
+     This is why bge-m3 and not bge-base-en-v1.5, which is what the
+     older worker used: one query now holds an English draft and
+     Arabic sentences together, and only a multilingual model places
+     them in the same space. */
+  const compareText = e => {
+    const own = (e.conversation || [])
+      .filter(m => m.role === 'user').map(m => m.content).join(' ');
+    return [e.problem || '', own].filter(Boolean).join('\n\n').slice(0, 3800);
+  };
+
   async function findNeighbours(record) {
     const others = register.filter(e => e.id !== record.id && (e.problem || '').trim());
     if (!endpoint || !others.length) return [];
@@ -114,8 +137,8 @@
       const r = await fetch(endpoint + '/similar', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(30000),
-        body: JSON.stringify({ query: record.problem,
-          candidates: others.slice(0, 96).map(e => ({ id: e.id, text: e.problem })) })
+        body: JSON.stringify({ query: compareText(record),
+          candidates: others.slice(0, 96).map(e => ({ id: e.id, text: compareText(e) })) })
       });
       if (!r.ok) return [];
       const out = await r.json();
@@ -148,12 +171,12 @@
   async function judge(record, near, others) {
     const ids = near.map(n => n.id);
     const candidates = others.filter(e => ids.includes(e.id))
-      .map(e => ({ id: e.id, text: e.problem }));
+      .map(e => ({ id: e.id, text: compareText(e) }));
     try {
       const r = await fetch(endpoint + '/related', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(60000),
-        body: JSON.stringify({ fictionalTrial: true, query: record.problem, candidates })
+        body: JSON.stringify({ fictionalTrial: true, query: compareText(record), candidates })
       });
       if (!r.ok) throw Error('judge');
       const out = await r.json();

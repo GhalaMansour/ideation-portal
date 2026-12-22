@@ -4,3 +4,7 @@ node_modules/
 *.log
 *.bak
 .DS_Store
+.trial-site/
+
+# Evaluation output: real model calls, kept out of the repository
+reports/

@@ -19,5 +19,6 @@
    repository. The key lives only in the worker's secrets.
    ============================================================ */
 window.DEMO_CONFIG = {
-  aiEndpoint: ""
+  aiEndpoint: window.location.hostname === 'audit-jca-ideation-live.ghalamansour.workers.dev'
+    ? window.location.origin : 'https://jca-ideation-live.ghalamansour.workers.dev'
 };

@@ -1,0 +1,15 @@
+name = "jca-ideation-live"
+main = "src/live.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[assets]
+directory = "../.trial-site"
+binding = "ASSETS"
+
+[ai]
+binding = "AI"
+
+[vars]
+MODEL = "claude-sonnet-5-5"
+ALLOWED_ORIGINS = "https://ghalamansour.github.io,https://jca-ideation-live.ghalamansour.workers.dev,https://audit-jca-ideation-live.ghalamansour.workers.dev,http://127.0.0.1:8795"

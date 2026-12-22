@@ -1,0 +1,15 @@
+const test=require('node:test'),assert=require('node:assert/strict'),T=require('./trial-domain.js');
+test('blank unknowns and copied empty bullets are not rendered',()=>assert.deepEqual(T.cleanDraft({affected:[],evidence:['  '],unknowns:['','  ','API availability unknown']}).unknowns,['API availability unknown']));
+const e={live:true,id:'TEST',status:'New',problem:'100 people save 1000 hours daily in SAP',submitter:'Test',draft:{evidence:['Claimed 1000 hours']},date:'2026-12-21'};
+test('AI prose and numbers never become verified evidence',()=>assert.deepEqual(T.evidence(e),{documented:false,verified:false,baseline:false,measured:false,validated:false,label:'Employee-reported — not verified'}));
+test('sample pilot is excluded from Council results',()=>{const m=T.metrics([e,{pilot:{verdict:'Scaled',evidence:'fictional'}}],'2026-12-21');assert.equal(m.total,1);assert.equal(m.samples,1);assert.equal(m.validated,0);});
+test('a source is not an independent verification',()=>{const s=T.evidence({...e,verification:{source:'TEST document'}});assert.equal(s.documented,true);assert.equal(s.verified,false);});
+test('a verified source without measurement is not a baseline',()=>{const s=T.evidence({...e,verification:{source:'TEST',verifiedBy:'Test reviewer',verifiedAt:'2026-12-21'}});assert.equal(s.verified,true);assert.equal(s.baseline,false);});
+const r={by:'Test Reviewer',status:'Not proceeding',decided:'Stop',why:'No evidence',next:'Check source'};
+test('no unexplained rejection',()=>assert.throws(()=>T.review(e,{...r,why:''},'2026-12-21')));
+test('review retains original data and appends audit history',()=>{const x=T.review(e,r,'2026-12-21');assert.equal(x.problem,e.problem);assert.equal(x.notes[0].text,'Stop — No evidence Next: Check source');assert.equal(x.reviews.length,1);assert.equal(e.status,'New');});
+test('assignment requires owner and date',()=>assert.throws(()=>T.review(e,{...r,status:'With the department'},'2026-12-21')));
+test('pilot requires baseline and target',()=>assert.throws(()=>T.review(e,{...r,status:'In pilot',owner:'Test',due:'2026-12-25'},'2026-12-21')));
+test('scaling requires measured reviewed value',()=>assert.throws(()=>T.review(e,{...r,status:'Scaled'},'2026-12-21')));
+test('a reply does not stop a later promised review clock',()=>assert.equal(T.metrics([{...e,due:'2026-12-20',decision:{at:'2026-12-19'}}],'2026-12-21').overdue,1));
+test('missing date does not become overdue',()=>assert.equal(T.metrics([e],'2026-12-21').overdue,0));

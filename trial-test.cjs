@@ -424,3 +424,16 @@ test('the app blue is the brand blue', () => {
   const code = base.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/#1e3a5f/.test(code), 'and the invented navy is gone from the rules');
 });
+
+/* One nav button stood 55px against its neighbours' 48 and sat
+   out of the row, because the register count reused .tag - a chip
+   sized for the register list, 32px tall inside a 25px line box.
+   The rule that makes it a counter must stay, or the row breaks
+   again the moment anybody restyles chips. */
+test('the nav count cannot outgrow the words beside it', () => {
+  const base = fs.readFileSync(__dirname + '/style.css', 'utf8');
+  const rule = (base.match(/\.tools button > \.tag\{[^}]*\}/) || [''])[0];
+  assert.ok(rule, 'the nav count is styled as a badge, not left as a chip');
+  assert.ok(/height:\s*1\.45rem/.test(rule), 'and its height is capped');
+  assert.ok(/line-height:\s*1\b/.test(rule), 'with no extra leading to push the button taller');
+});

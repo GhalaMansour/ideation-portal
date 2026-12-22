@@ -1647,3 +1647,57 @@ main > .tour .cases { margin-top: 1rem; }
 .tools button[aria-pressed="true"] > .tag{
   background:rgba(255,255,255,.22); color:#fff; border-color:transparent;
 }
+
+/* ============================================================
+   THE TOP NAV
+
+   The four destinations sit in the bar that already carries the
+   product's name, rather than floating between the header and the
+   card. They are text with an underline on the active one, not
+   pills: a pill says "press me", and three of these four describe
+   where you already are.
+   ============================================================ */
+header{ display:flex; align-items:center; justify-content:space-between; gap:var(--s4); flex-wrap:wrap; }
+.topnav{ display:flex; align-items:center; gap:2px; flex-wrap:wrap; }
+.topnav button{
+  appearance:none; background:none; border:0; cursor:pointer;
+  color:rgba(255,255,255,.72); font:inherit; font-size:14.5px; font-weight:500;
+  padding:8px 12px; border-radius:var(--r2,8px); position:relative;
+  display:inline-flex; align-items:center; gap:7px;
+  transition:color .14s ease, background .14s ease;
+}
+.topnav button:hover{ color:#fff; background:rgba(255,255,255,.08); }
+.topnav button:focus-visible{ outline:2px solid #8fd3ef; outline-offset:2px; }
+.topnav button[aria-pressed="true"]{ color:#fff; font-weight:600; }
+/* The mark under the current section. 2px, the width of the words
+   themselves, so it names the place rather than drawing a shape. */
+.topnav button[aria-pressed="true"]::after{
+  content:''; position:absolute; left:12px; right:12px; bottom:2px;
+  height:2px; border-radius:2px; background:#8fd3ef;
+}
+/* The count, now that it is on a dark bar. */
+.topnav .tag{
+  min-width:1.3rem; height:1.3rem; padding:0 .35rem;
+  display:inline-flex; align-items:center; justify-content:center;
+  border:0; border-radius:999px; background:rgba(255,255,255,.18); color:#fff;
+  font-size:11px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums;
+}
+.topnav button[aria-pressed="true"] .tag{ background:#8fd3ef; color:var(--navy-800); }
+
+/* Not navigation: an explanation that opens in place, and a link
+   to another page. Quiet text, so they stop competing with the
+   four destinations that moved up into the bar. */
+.pagelinks{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--s4); margin:0 0 var(--s5); }
+.linky{
+  appearance:none; background:none; border:0; padding:0; cursor:pointer;
+  font:inherit; font-size:14px; color:var(--blue-700); text-decoration:underline;
+  text-underline-offset:3px; text-decoration-thickness:1px;
+}
+.linky:hover{ color:var(--navy); }
+.linky:focus-visible{ outline:2px solid var(--blue); outline-offset:3px; border-radius:3px; }
+
+@media(max-width:700px){
+  header{ gap:var(--s2); }
+  .topnav{ width:100%; gap:0; }
+  .topnav button{ padding:8px 10px; font-size:13.5px; }
+}

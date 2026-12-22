@@ -437,3 +437,25 @@ test('the nav count cannot outgrow the words beside it', () => {
   assert.ok(/height:\s*1\.45rem/.test(rule), 'and its height is capped');
   assert.ok(/line-height:\s*1\b/.test(rule), 'with no extra leading to push the button taller');
 });
+
+/* The four destinations were a row of pills floating between the
+   header and the card, mixed with a disclosure toggle and a link
+   to another page - six items, three kinds, one costume. They are
+   in the header bar now, and the two that are not navigation are
+   quiet text. */
+test('the destinations are in the header, and only the destinations', () => {
+  const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
+  const head = (html.match(/<header>[\s\S]*?<\/header>/) || [''])[0];
+  assert.ok(head, 'there is a header');
+  for (const id of ['navsubmit', 'navmine', 'navregister', 'navboard'])
+    assert.ok(head.includes(id), id + ' is in the header');
+  assert.ok(!head.includes('blueprint'), 'the disclosure toggle is not a destination');
+  assert.ok(!head.includes('walkthrough.html'), 'nor is another page');
+  assert.ok(!/class="tools"/.test(html), 'and the floating pill row is gone');
+});
+test('closing the explanation returns to the control that opened it', () => {
+  const js = fs.readFileSync(__dirname + '/app.js', 'utf8');
+  const fn = (js.match(/\$\('blueprint'\)\.onclick[\s\S]{0,900}?\};/) || [''])[0];
+  assert.ok(/\$\('blueprint'\)\)\.scrollIntoView/.test(fn),
+    'not at navsubmit, which now lives in the header bar');
+});

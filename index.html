@@ -14,8 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Source+Sans+3:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=54">
-<link rel="stylesheet" href="live-chat.css?v=54">
+<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="live-chat.css?v=55">
 </head>
 <body>
 
@@ -23,6 +23,20 @@
 
 <header>
   <a href="./" class="brand"><span class="company" data-t="company">JOHNSON CONTROLS ARABIA</span><span data-t="brand">Ideation Portal</span></a>
+  <!-- The four destinations live here, in the bar that already
+       carries the product's name. They were a row of pills
+       floating between the header and the card, mixed in with a
+       disclosure toggle and a link to another page - three kinds
+       of thing wearing one costume, which is why the row wrapped
+       and why it read as misplaced. A left rail was the other
+       option and was rejected: four items do not earn a column,
+       and it would take ~220px from the two-column workspace. -->
+  <nav class="topnav" aria-label="Sections">
+    <button id="navsubmit" aria-pressed="true"><span data-t="navSubmit">Send an idea</span></button>
+    <button id="navmine" aria-pressed="false"><span data-t="navMine">My ideas</span></button>
+    <button id="navregister" aria-pressed="false"><span data-t="navRegister">The register</span> <span id="regcount" class="tag"></span></button>
+    <button id="navboard" aria-pressed="false"><span data-t="navBoard">Council view</span></button>
+  </nav>
 </header>
 
 <main>
@@ -34,13 +48,13 @@
   </div>
 </section>
 
-<div class="tools">
-  <button id="navsubmit" aria-pressed="true"><span data-t="navSubmit">Send an idea</span></button>
-  <button id="navmine" aria-pressed="false"><span data-t="navMine">My ideas</span></button>
-  <button id="navregister" aria-pressed="false"><span data-t="navRegister">The register</span> <span id="regcount" class="tag"></span></button>
-  <button id="navboard" aria-pressed="false"><span data-t="navBoard">Council view</span></button>
-  <button id="blueprint" aria-expanded="false"><span data-t="navHow">How it decides</span></button>
-      <a class="navlink" lang="ar" dir="rtl" href="walkthrough.html">دليل الاستخدام · 4 أمثلة</a>
+<!-- What is left is not navigation. "How it decides" opens an
+     explanation in place, and the walkthrough is another page.
+     Both are quiet text now, so neither competes with the four
+     destinations above. -->
+<div class="pagelinks">
+  <button id="blueprint" class="linky" aria-expanded="false"><span data-t="navHow">How it decides</span></button>
+  <a class="linky" lang="ar" dir="rtl" href="walkthrough.html">دليل الاستخدام · 4 أمثلة</a>
 </div>
 
 
@@ -133,13 +147,13 @@
 </section>
 </main>
 
-<script src="config.js?v=54"></script>
-<script src="lang.js?v=54"></script>
-<script src="engine.js?v=54"></script>
-<script src="app.js?v=54"></script>
-<script src="trial-domain.js?v=54"></script>
-<script src="live-chat.js?v=54"></script>
-<script src="live-review.js?v=54"></script>
+<script src="config.js?v=55"></script>
+<script src="lang.js?v=55"></script>
+<script src="engine.js?v=55"></script>
+<script src="app.js?v=55"></script>
+<script src="trial-domain.js?v=55"></script>
+<script src="live-chat.js?v=55"></script>
+<script src="live-review.js?v=55"></script>
 <script>
 /* Motion layer. Watches the DOM app.js renders and plays entrance
    choreography. Adds no behaviour and never gates state on an

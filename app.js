@@ -1396,7 +1396,11 @@ $('blueprint').onclick = () => {
   const m = $('matrix'), open = m.hidden;
   m.hidden = !open;
   $('blueprint').setAttribute('aria-expanded', open);
-  (open ? m : $('navsubmit')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /* Closing returns the reader to the control they pressed. This
+     used to aim at navsubmit, which sat just above it; navsubmit
+     is in the header bar now, so that would throw them to the top
+     of the page instead of back to where they were. */
+  (open ? m : $('blueprint')).scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 
 const EXAMPLES = [

@@ -54,3 +54,13 @@ test('no key and no token are written into the repository', () => {
     assert.ok(!/sk-ant|ANTHROPIC_API_KEY|DEMO_ACCESS_TOKEN/.test(text), f);
   }
 });
+test('every linked asset carries the same version', () => {
+  const page = fs.readFileSync(__dirname + '/index.html', 'utf8');
+  const links = [...page.matchAll(/(?:src|href)="([^"?:]+\.(?:js|css))(\?v=(\d+))?"/g)];
+  assert.ok(links.length >= 9, 'expected the page to link at least nine local assets');
+  const versions = new Set(links.map(m => m[3]));
+  assert.equal(versions.size, 1,
+    'assets left on different versions: ' +
+    links.filter(m => m[3] !== links[0][3]).map(m => m[1] + '@' + m[3]).join(', '));
+  assert.ok(links.every(m => m[2]), 'an unversioned asset will be served from cache');
+});

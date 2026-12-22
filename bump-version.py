@@ -18,8 +18,19 @@ v = str(int(v) + 1)                      # this commit is not made yet
 p = here / "index.html"
 s = io.open(p, encoding="utf-8").read()
 before = s
-s = re.sub(r'(href="style\.css)(\?v=\d+)?"', r'\1?v=%s"' % v, s)
-for f in ("config.js", "lang.js", "engine.js", "app.js"):
-    s = re.sub(r'(src="%s)(\?v=\d+)?"' % re.escape(f), r'\1?v=%s"' % v, s)
+# Every local script and stylesheet the page links, found in the page
+# itself. The list used to be written out here by hand, and four
+# assets added later - live-chat.js among them - were simply left
+# behind at v=2 while the rest moved on, so a visitor who had opened
+# the trial once kept the old conversation UI no matter what shipped.
+# A list maintained by hand is a list that forgets.
+pattern = re.compile(r'(?P<attr>src|href)="(?P<file>[^"?:]+\.(?:js|css))(?:\?v=\d+)?"')
+seen = []
+def stamp(m):
+    seen.append(m.group("file"))
+    return '%s="%s?v=%s"' % (m.group("attr"), m.group("file"), v)
+s = pattern.sub(stamp, s)
 io.open(p, "w", encoding="utf-8").write(s)
-print(("stamped v" + v) if s != before else "no asset links found")
+if s == before:
+    sys.exit("nothing stamped - check index.html's asset links")
+print("stamped v%s on %d assets: %s" % (v, len(seen), ", ".join(seen)))

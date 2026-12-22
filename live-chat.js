@@ -26,8 +26,29 @@
      renderer and inherited its heading. */
   /* A saved record is not a draft and is not the reader's. */
   const statusOf = e => (e && e.status) || 'Submitted';
-  function draftHTML(d, label) {
+  /* WHAT CHANGED, SINCE THE LAST TIME HE LOOKED.
+
+     The draft rewrites itself every turn. Without a mark, a
+     correction he just made - the department was Training, not HR -
+     lands silently in a block of text he has already read, and the
+     only way to find it is to read the whole thing again. The one
+     moment worth showing is the moment his words took effect.
+
+     Compared against the previous version, not against a guess. */
+  function changedKeys(d) {
+    const prev = state.versions.length > 1 ? state.versions[state.versions.length-2].draft : null;
+    if (!prev) return new Set();
+    const out = new Set();
+    for (const k of ['title','situation','proposal','outcome'])
+      if ((prev[k]||'') !== (d[k]||'')) out.add(k);
+    for (const k of ['affected','evidence','unknowns'])
+      if ((prev[k]||[]).join('\u0000') !== (d[k]||[]).join('\u0000')) out.add(k);
+    return out;
+  }
+
+  function draftHTML(d, label, changed) {
     d=TRIAL.cleanDraft(d);
+    const ch = k => changed && changed.has(k) ? ' is-changed' : '';
     /* No note about the language. English is simply what the
        record is in, and a line explaining that to an Arabic speaker
        and not to anybody else treats him as the exception. He cannot
@@ -35,10 +56,10 @@
        editable draft fields, so a correction goes back through the
        conversation and the model rewrites the draft in English. */
     return `<section class="live-draft" aria-label="Proposal draft"><div class="live-draft-label">${esc(label || 'YOUR PROPOSAL · DRAFT')}</div><h3 dir="auto">${html(d.title)}</h3>
-      ${[['Current situation',d.situation],['The idea',d.proposal],['Desired outcome',d.outcome]].filter(([,v])=>v).map(([label,v])=>`<div class="live-draft-section"><h4>${label}</h4><p dir="auto">${html(v)}</p></div>`).join('')}
-      ${d.affected.length?`<div class="live-draft-section"><h4>People affected</h4><div dir="auto">${list(d.affected)}</div></div>`:''}
-      ${d.evidence.length?`<div class="live-draft-section"><h4>Current-state observations you reported</h4><div dir="auto">${list(d.evidence)}</div></div>`:''}
-      ${d.unknowns.length?`<details open><summary>Still to clarify (${d.unknowns.length})</summary><ul>${
+      ${[['Current situation',d.situation,'situation'],['The idea',d.proposal,'proposal'],['Desired outcome',d.outcome,'outcome']].filter(([,v])=>v).map(([label,v,key])=>`<div class="live-draft-section${ch(key)}"><h4>${label}</h4><p dir="auto">${html(v)}</p></div>`).join('')}
+      ${d.affected.length?`<div class="live-draft-section${ch('affected')}"><h4>People affected</h4><div dir="auto">${list(d.affected)}</div></div>`:''}
+      ${d.evidence.length?`<div class="live-draft-section${ch('evidence')}"><h4>Current-state observations you reported</h4><div dir="auto">${list(d.evidence)}</div></div>`:''}
+      ${d.unknowns.length?`<details open class="live-draft-section${ch('unknowns')}"><summary>Still to clarify (${d.unknowns.length})</summary><ul>${
         /* Each gap with who would know. A reviewer reading "how
            often duplicates happen" had to work out who to ask; the
            model has just decided who owns the work and is better
@@ -243,7 +264,7 @@
     const thread=state.messages.map(m=>bubble(m.role,m.content)).join('');
     const pending=state.busy?`<div class="live-pending" role="status">${say('Thinking about your idea…','أراجع فكرتك…')}</div>`:'';
     const error=state.error?`<div class="live-error" role="alert" dir="auto">${html(state.error)}${state.retryMode?'<button id="live-retry">Try again</button>':''}</div>`:'';
-    const draft=state.draft?draftHTML(state.draft):'';
+    const draft=state.draft?draftHTML(state.draft, null, changedKeys(state.draft)):'';
     /* The result panel. No button and no dialog: the check starts
        itself as soon as there is a draft, and says plainly when it
        found nothing. */
@@ -286,7 +307,26 @@
               'There is not a proposal here yet - no situation and no change to make. Keep going in the conversation and this will become saveable.',
               '\u0644\u0633\u0647 \u0645\u0627 \u0641\u064a\u0647 \u0645\u0642\u062a\u0631\u062d \u0647\u0646\u0627 - \u0644\u0627 \u0648\u0636\u0639 \u0648\u0644\u0627 \u062a\u063a\u064a\u064a\u0631 \u0645\u0642\u062a\u0631\u062d. \u0643\u0645\u0651\u0644 \u0641\u064a \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0648\u0628\u064a\u0635\u064a\u0631 \u0642\u0627\u0628\u0644 \u0644\u0644\u062d\u0641\u0638.'))}</p></div>`)
       : '';
-    $('form').innerHTML=scaffold+`<div class="live-thread" role="log" aria-label="Conversation">${welcome}${thread}</div>`+pending+error+draft+related+saved+composer+review+
+    /* TWO COLUMNS ONCE THERE IS SOMETHING TO PUT IN THE SECOND.
+
+       Everything used to stack: the whole conversation, then the
+       draft, then the box you type in. So the draft sat below the
+       conversation that produced it, and the composer below that -
+       to correct a line you had just read, you scrolled past the
+       draft to reach the box, typed, and scrolled back down to see
+       whether it had worked.
+
+       Conversation on the left, the proposal beside it, so the
+       thing being built stays in view while it is being built. One
+       column until the first draft exists, because an empty panel
+       beside a blank conversation is furniture. One column on a
+       phone, always. */
+    const talk = `<div class="live-thread" role="log" aria-label="Conversation">${welcome}${thread}</div>`+pending+error+composer;
+    const doc  = draft+related+saved+review;
+    const workspace = state.draft
+      ? `<div class="ws"><div class="ws-talk">${talk}</div><div class="ws-doc">${doc}</div></div>`
+      : `<div class="ws ws-one"><div class="ws-talk">${talk}</div>${doc}</div>`;
+    $('form').innerHTML=scaffold+workspace+
       (!state.draft&&state.messages.length&&!state.busy&&!state.saved?'<button id="live-draft" class="quiet">Prepare my draft</button>':'')+
       `<p class="live-trial-note">${esc(say(
         'Private trial \u00b7 Saved on this device \u00b7 No team notification is sent \u00b7 Your message, and other register entries it is compared against, are sent to Cloudflare and Claude. Use fictional examples.',

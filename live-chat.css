@@ -93,3 +93,64 @@ fieldset.reviewer > legend { grid-column:1/-1; }
 .filters { display:grid; grid-template-columns:1fr; gap:.55rem .9rem; }
 .filters > .field { margin:0; }
 @media (min-width:700px){ .filters { grid-template-columns:1fr 1fr 1fr; } }
+
+/* ============================================================
+   THE WORKSPACE
+
+   Conversation on the left, the proposal beside it. One column
+   until a draft exists, and one column on a phone whatever
+   happens. The proposal column sticks, so a long conversation
+   does not scroll the thing being built off the screen.
+   ============================================================ */
+.ws { display:grid; grid-template-columns:1fr; gap:1.1rem; align-items:start; }
+@media (min-width:1040px){
+  .ws:not(.ws-one) { grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:1.6rem; }
+  .ws:not(.ws-one) > .ws-doc { position:sticky; top:1rem; max-height:calc(100vh - 2rem); overflow:auto; }
+}
+
+/* The proposal arriving. It appears once, when there was nothing
+   there before, so this is not a flourish repeated on every turn -
+   it is the moment the conversation turned into a document. */
+.ws-doc > .live-draft { animation:doc-in .25s ease-out both; }
+@keyframes doc-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+/* WHAT HIS WORDS JUST CHANGED.
+   A short wash of colour down the edge of the section that moved.
+   It fades on its own: a mark that stayed would become part of the
+   furniture by the third turn and stop meaning anything. */
+.live-draft-section, .dtitle { border-inline-start:3px solid transparent; padding-inline-start:.65rem; transition:border-color .3s ease; }
+.is-changed { animation:changed 2.4s ease-out both; }
+@keyframes changed {
+  0%   { border-inline-start-color:#1a73c7; background:rgba(26,115,199,.07); }
+  70%  { border-inline-start-color:#1a73c7; background:rgba(26,115,199,.04); }
+  100% { border-inline-start-color:transparent; background:transparent; }
+}
+
+/* The assistant reading. Three dots that breathe, instead of a
+   sentence that claims to know how long it will take. */
+.live-pending { display:flex; align-items:center; gap:.55rem; }
+.live-pending::before {
+  content:''; width:.42rem; height:.42rem; border-radius:50%; background:#1a73c7;
+  box-shadow:.7rem 0 0 #1a73c7, 1.4rem 0 0 #1a73c7; animation:think 1.1s ease-in-out infinite;
+}
+@keyframes think {
+  0%,100% { opacity:.25; box-shadow:.7rem 0 0 rgba(26,115,199,.25), 1.4rem 0 0 rgba(26,115,199,.25); }
+  33%     { opacity:1;   box-shadow:.7rem 0 0 rgba(26,115,199,.25), 1.4rem 0 0 rgba(26,115,199,.25); }
+  66%     { opacity:.25; box-shadow:.7rem 0 0 #1a73c7,              1.4rem 0 0 rgba(26,115,199,.25); }
+}
+
+/* Saved. One confirmation, not a celebration: this is a work
+   record, and the employee has been told it reaches no team yet. */
+.live-saved { animation:saved-in .4s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes saved-in { from { opacity:0; transform:scale(.985); } to { opacity:1; transform:none; } }
+
+/* Anybody who has asked their system to stop moving things gets a
+   still page. Every rule above is decoration; none of it carries
+   meaning that is lost without the movement - the changed section
+   keeps its colour, it simply does not fade in. */
+@media (prefers-reduced-motion:reduce){
+  .ws-doc > .live-draft, .live-saved, .is-changed, .live-pending::before { animation:none; }
+  .is-changed { border-inline-start-color:#1a73c7; background:rgba(26,115,199,.06); }
+  .live-pending::before { opacity:1; box-shadow:.7rem 0 0 #1a73c7, 1.4rem 0 0 #1a73c7; }
+  * { transition-duration:.01ms !important; }
+}

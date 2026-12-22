@@ -294,3 +294,32 @@ test('the register filters sit on one line, not three', () => {
   const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
   assert.ok(/\.filters \{ display:grid/.test(css), 'and laid out in a grid');
 });
+
+/* THE WORKSPACE AND ITS MOTION. */
+test('the proposal sits beside the conversation, not below it', () => {
+  const chat = codeOf('live-chat.js');
+  assert.ok(/const talk = /.test(chat) && /const doc  = /.test(chat), 'the two columns are separated');
+  assert.ok(/state\.draft\s*\?\s*`<div class="ws">/.test(chat), 'two columns once a draft exists');
+  assert.ok(/ws ws-one/.test(chat), 'and one column before that');
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  assert.ok(/@media \(min-width:1040px\)[\s\S]{0,200}grid-template-columns:minmax/.test(css),
+    'the split is a laptop-width decision, so a phone stays one column');
+});
+test('a change in the draft is shown against the previous version', () => {
+  const chat = codeOf('live-chat.js');
+  assert.ok(/function changedKeys\(d\)/.test(chat), 'the comparison exists');
+  assert.ok(/state\.versions\[state\.versions\.length-2\]/.test(chat),
+    'compared against the previous draft, not guessed');
+  assert.ok(/if \(!prev\) return new Set\(\)/.test(chat), 'and the first draft marks nothing');
+});
+/* Motion is decoration here. Someone who has asked their system to
+   stop moving things must lose nothing but the movement. */
+test('reduced motion is honoured, and loses no meaning', () => {
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  const i = css.indexOf('@media (prefers-reduced-motion:reduce)');
+  assert.ok(i > 0, 'the query exists');
+  const block = css.slice(i, i + 600);
+  assert.ok(/animation:none/.test(block), 'animations stop');
+  assert.ok(/\.is-changed \{ border-inline-start-color/.test(block),
+    'but the changed section keeps its mark, which carries meaning');
+});

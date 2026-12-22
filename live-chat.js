@@ -38,7 +38,14 @@
       ${[['Current situation',d.situation],['The idea',d.proposal],['Desired outcome',d.outcome]].filter(([,v])=>v).map(([label,v])=>`<div class="live-draft-section"><h4>${label}</h4><p dir="auto">${html(v)}</p></div>`).join('')}
       ${d.affected.length?`<div class="live-draft-section"><h4>People affected</h4><div dir="auto">${list(d.affected)}</div></div>`:''}
       ${d.evidence.length?`<div class="live-draft-section"><h4>Current-state observations you reported</h4><div dir="auto">${list(d.evidence)}</div></div>`:''}
-      ${d.unknowns.length?`<details open><summary>Still to clarify (${d.unknowns.length})</summary><div dir="auto">${list(d.unknowns)}</div></details>`:''}
+      ${d.unknowns.length?`<details open><summary>Still to clarify (${d.unknowns.length})</summary><ul>${
+        /* Each gap with who would know. A reviewer reading "how
+           often duplicates happen" had to work out who to ask; the
+           model has just decided who owns the work and is better
+           placed to say. */
+        d.unknowns.map((gap,i)=>`<li dir="auto">${esc(gap)}${
+          (d.unknownOwners||[])[i]?` <span class="asker">\u2014 ${esc(d.unknownOwners[i])}</span>`:''
+        }</li>`).join('')}</ul></details>`:''}
       <p class="live-route">Suggested team: <strong>${esc(state.assessment?.department==='UNCLEAR'?'For review':state.assessment?.department||'For review')}</strong></p></section>`;
   }
   async function call(mode) {
@@ -87,6 +94,79 @@
       state.similar=out.matches.filter(x=>candidates.some(c=>c.id===x.id));state.searchState='done';
     }catch{state.searchState='error';}finally{state.busy=false;paint();}
   }
+  /* Near-duplicate detection runs when the idea is SAVED, for
+     everybody, without being asked for.
+
+     It used to be a button the submitter could press. He had no
+     reason to: the only thing it can tell him is that his idea
+     already exists. The people who pay for duplicates are the
+     reviewers, across thirteen departments, and they were the ones
+     who never got the answer.
+
+     This uses /similar - Cloudflare embeddings, cheap, no Claude
+     call - so running it on every save costs almost nothing. The
+     expensive part, Claude explaining HOW two ideas overlap, stays
+     a button, pressed by the reviewer who is actually deciding. */
+  async function findNeighbours(record) {
+    const others = register.filter(e => e.id !== record.id && (e.problem || '').trim());
+    if (!endpoint || !others.length) return [];
+    try {
+      const r = await fetch(endpoint + '/similar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({ query: record.problem,
+          candidates: others.slice(0, 96).map(e => ({ id: e.id, text: e.problem })) })
+      });
+      if (!r.ok) return [];
+      const out = await r.json();
+      /* Above the threshold only, and never more than three. A long
+         list of weak matches is how a reviewer learns to ignore
+         this panel. */
+      const near = (out.matches || []).filter(m => m.score >= 0.62).slice(0, 3);
+      return near.length ? await judge(record, near, others) : [];
+    } catch { return []; }
+  }
+
+  /* EMBEDDINGS FIND, THE MODEL JUDGES.
+
+     A similarity score is not a verdict. 81% cannot tell a reviewer
+     whether two records are the same operational problem or merely
+     the same subject area, and a reviewer handed a percentage has
+     to open both and read them anyway - which is the work the panel
+     was supposed to save.
+
+     So the cheap search narrows the register to at most three, and
+     then Claude reads those three against the new idea and says
+     which are the same problem and which are merely adjacent, with
+     a reason. One model call, only when the search actually found
+     something, and the reviewer gets a sentence instead of a
+     number.
+
+     If the judgment fails the scores still stand: a weaker panel is
+     better than none, and it is labelled as unjudged so nobody
+     reads a percentage as a conclusion. */
+  async function judge(record, near, others) {
+    const ids = near.map(n => n.id);
+    const candidates = others.filter(e => ids.includes(e.id))
+      .map(e => ({ id: e.id, text: e.problem }));
+    try {
+      const r = await fetch(endpoint + '/related', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(60000),
+        body: JSON.stringify({ fictionalTrial: true, query: record.problem, candidates })
+      });
+      if (!r.ok) throw Error('judge');
+      const out = await r.json();
+      const verdicts = Array.isArray(out.matches) ? out.matches : [];
+      return near.map(n => {
+        const v = verdicts.find(x => x.id === n.id);
+        return v ? { ...n, relation: v.relation, reason: v.reason } : { ...n, relation: null };
+      }).filter(n => n.relation !== 'unrelated');
+    } catch {
+      return near.map(n => ({ ...n, relation: null }));
+    }
+  }
+
   function saveProposal(){
     if(!state.draft||state.busy)return;
     state.name=document.querySelector('#live-name')?.value.trim()||state.name;
@@ -100,6 +180,17 @@
     const next=[record,...register];
     try{localStorage.setItem(STORE,JSON.stringify(next));}catch{state.error='This browser could not save the proposal. Copy your draft before closing this page.';paint();return;}
     register=next;whoAmI=state.name;state.saved=record.id;state.error='';paint();
+    /* After the save, never blocking it: the proposal is already
+       safe, and a slow or failed search must not cost somebody
+       their submission. */
+    findNeighbours(record).then(matches => {
+      if (!matches.length) return;
+      const withNeighbours = register.map(e =>
+        e.id === record.id ? { ...e, neighbours: matches, neighboursAt: today() } : e);
+      try { localStorage.setItem(STORE, JSON.stringify(withNeighbours)); register = withNeighbours; }
+      catch { return; }
+      paint();
+    });
   }
   function paint(){ if(view==='submit')render(); }
   renderSubmit=function(){

@@ -6,7 +6,15 @@ const object = properties => ({ type: 'object', properties, required: Object.key
 export const schema = object({
   action: { type: 'string', enum: ['ask','draft'] },
   message: str,
-  draft: object({ title: str, situation: str, proposal: str, outcome: str, affected: strings, evidence: strings, unknowns: strings }),
+  /* unknownOwners: each gap paired with who would plausibly know
+     the answer, index for index. The reviewer used to get "How
+     often duplicate requests happen" and have to work out for
+     themselves who to ask - while the model had just decided which
+     department owns the work and was in the better position to
+     say. It belongs INSIDE draft, next to the unknowns it pairs
+     with; put beside draft it validated as a stray top-level key
+     and every fixture broke. */
+  draft: object({ title: str, situation: str, proposal: str, outcome: str, affected: strings, evidence: strings, unknowns: strings, unknownOwners: strings }),
   assessment: object({
     department: { type: 'string', enum: [...DEPARTMENTS,'UNCLEAR'] },
     level: { type: 'string', enum: ['L1','L2','L3','UNCLEAR'] },
@@ -32,7 +40,7 @@ ONE CLARIFICATION BEFORE THE FIRST DRAFT, unless there is genuinely nothing to r
 Go straight to draft when the clarification would be ceremony: an existing routine service request that needs no scoping, or an opening that already carries the problem, where it happens and what it affects. Judge this from the draft you are about to write, not from the length of the message. This is ONE question, not an interview - the budget above still binds, and a second question needs a reason the first did not cover.
 Do not force a financial loss, frequency or system question onto every idea. Understand the desired capability and what currently prevents it before discussing implementation. Do not make the employee choose a new platform versus an existing tool, software versus process, or a build-versus-buy approach. Those are later design decisions. Ask about their lived experience or desired change, not a technical solution taxonomy. Do not repeat questions already answered, declined or answered with 'I don't know'. If the employee corrects you, update the draft and routing from the correction. Distinguish wanting a future capability from claiming it already exists. Handle brief answers in context. Do not require the employee to invent impact estimates.
 
-The draft is written in ENGLISH, always, including for an Arabic conversation - it is the company's record, not a reply to the employee. Translate faithfully: keep their figures, system names, codes, job titles and place names exactly as they gave them, and do not round, convert or tidy a number in the course of translating it. Translating is not licence to add: if a sentence is vague in Arabic it stays vague in English. Keep title concise, situation factual, proposal faithful to their intent, and outcome as a desired change, not a promise. affected contains only stated groups. evidence contains only observations and numbers actually supplied, explicitly self-reported. unknowns lists a few important gaps; omit irrelevant missing fields. Never invent figures, names, ownership commitments, baselines, implementation details or approvals. Do not add specifications, tools, durations or channels the employee never proposed. If offering an enhancement, clearly label it as a suggestion rather than putting it in the employee's mouth.
+The draft is written in ENGLISH, always, including for an Arabic conversation - it is the company's record, not a reply to the employee. Translate faithfully: keep their figures, system names, codes, job titles and place names exactly as they gave them, and do not round, convert or tidy a number in the course of translating it. Translating is not licence to add: if a sentence is vague in Arabic it stays vague in English. Keep title concise, situation factual, proposal faithful to their intent, and outcome as a desired change, not a promise. affected contains only stated groups. evidence contains only observations and numbers actually supplied, explicitly self-reported. unknowns lists a few important gaps; omit irrelevant missing fields. unknownOwners pairs with unknowns index for index and must be the SAME LENGTH: for each gap, the role or team who would plausibly know - "the Training coordinator who receives the requests", "the employee himself", "whoever owns the SAP parts list". Name a role, never a person's name unless the employee named them. If nobody obvious would know, say "not clear who would know" rather than guessing - a reviewer sent to the wrong team wastes two people's time instead of one's. Never invent figures, names, ownership commitments, baselines, implementation details or approvals. Do not add specifications, tools, durations or channels the employee never proposed. If offering an enhancement, clearly label it as a suggestion rather than putting it in the employee's mouth.
 
 Assessment is private reviewer metadata, and its reasons are written in English for the same reason the draft is. Route by who owns the work, not the employee's department or isolated words. L1 is an existing routine service request. L2 is a bounded change. L3 requires material shared-process changes or dependencies. Mentioning another department alone does not establish L3. Use UNCLEAR when evidence is insufficient; do not guess. This is proposed routing, never approval or automatic deployment. The four strategic dimensions are provisional reporting categories, not an approved company strategy.
 
@@ -68,6 +76,18 @@ export function finish(raw, input) {
   const out = validate(raw);
   if (input.finalize && out.action !== 'draft') throw new Error('finalization_failed');
   if (!out.message.trim()) throw new Error('missing_message');
-  for (const key of ['affected','evidence','unknowns']) out.draft[key]=out.draft[key].map(x=>x.trim()).filter(Boolean);
+  for (const key of ['affected','evidence']) out.draft[key]=out.draft[key].map(x=>x.trim()).filter(Boolean);
+  /* unknowns and unknownOwners are paired index for index, so they
+     cannot be filtered independently - dropping one blank entry
+     would silently shift every answer onto the wrong question. Trim
+     both, drop a pair only when the GAP itself is empty, and fall
+     back to saying nobody obvious is known rather than leaving a
+     gap with somebody else's owner next to it. */
+  const gaps = out.draft.unknowns.map(x => x.trim());
+  const owners = out.draft.unknownOwners.map(x => x.trim());
+  const paired = gaps.map((gap, i) => [gap, owners[i] || 'not clear who would know'])
+                     .filter(([gap]) => gap);
+  out.draft.unknowns = paired.map(([gap]) => gap);
+  out.draft.unknownOwners = paired.map(([, who]) => who);
   return out;
 }

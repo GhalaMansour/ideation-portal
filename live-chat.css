@@ -11,3 +11,37 @@
 @media(prefers-reduced-motion:reduce){.live-workspace *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 [hidden]{display:none!important}
 .live-related{margin:18px 0}.live-related>button{min-height:44px}.live-related p{line-height:1.7}
+
+/* ============================================================
+   What a reviewer can see without opening the record.
+   Facts the employee stated or a reviewer recorded - never a
+   score. Colour marks only the two that are about TIME and
+   COLLISION, because those are the ones that get worse if they
+   are left; the rest are neutral so nothing looks ranked.
+   ============================================================ */
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+.chip {
+  font-size: .72rem; letter-spacing: .02em; padding: .18rem .5rem;
+  border-radius: 1rem; background: #eef1f5; color: #4a5a70; white-space: nowrap;
+}
+.chip.late { background: #fdeaea; color: #9b2c2c; }
+.chip.dup  { background: #fff3e0; color: #8a5a00; }
+.chip.gap  { background: #f3f0fa; color: #5a4a80; }
+
+/* A possible duplicate, found at intake. Warm, not alarming:
+   nothing has been merged and the reviewer decides. */
+.notice.dup { border-inline-start: 3px solid #e0a94f; background: #fffaf2; }
+.notice.dup .linkish {
+  background: none; border: 0; padding: 0; font: inherit;
+  color: #1f5fa8; text-decoration: underline; cursor: pointer;
+}
+
+/* A counter you can act from: it opens the register on exactly
+   those records. */
+button.end.jump { cursor: pointer; text-align: inherit; border-color: #c8d2de; }
+button.end.jump:hover { background: #f2f6fb; border-color: #8aa6c8; }
+button.end.jump::after { content: ' \2192'; font-size: .7rem; color: #4a5a70; }
+
+/* Who would know the answer to a gap. Quieter than the gap itself:
+   it is a lead for the reviewer, not part of the finding. */
+.asker { color: #6b7a8d; font-size: .9em; }

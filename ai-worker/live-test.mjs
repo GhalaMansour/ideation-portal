@@ -4,7 +4,7 @@ import { createWorker, cosine } from './src/live.js';
 import { prepare, finish, MAX_FOLLOWUPS } from './src/conversation.mjs';
 
 // Contract tests use deliberately fake inference. They are not model-quality evaluations.
-const sample=()=>({action:'ask',message:'What happens after you submit it?',draft:{title:'',situation:'',proposal:'',outcome:'',affected:[],evidence:[],unknowns:[]},assessment:{department:'UNCLEAR',level:'UNCLEAR',reason:'Not enough context',levelReason:'Not established',dimension:'UNCLEAR',dimensionReason:'Not established',confidence:'low'}});
+const sample=()=>({action:'ask',message:'What happens after you submit it?',draft:{title:'',situation:'',proposal:'',outcome:'',affected:[],evidence:[],unknowns:[],unknownOwners:[]},assessment:{department:'UNCLEAR',level:'UNCLEAR',reason:'Not enough context',levelReason:'Not established',dimension:'UNCLEAR',dimensionReason:'Not established',confidence:'low'}});
 const env={ALLOWED_ORIGINS:'https://example.test',MODEL:'@cf/openai/gpt-oss-120b',AI:{run:async()=>({choices:[{message:{content:JSON.stringify(sample())}}]})}};
 const worker=createWorker();
 /* No code at the door, so no token here either - a fixture that

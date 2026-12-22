@@ -103,3 +103,16 @@ test('the draft has no editable fields', () => {
   assert.ok(!/contenteditable|<input|<textarea/.test(draft),
     'an editable draft field would let Arabic into the English record');
 });
+
+/* The measuring tools must not ask for the code that was removed.
+   They are how a prompt change is checked against real behaviour,
+   so a stale header turns the next measurement into a 401 and
+   whoever runs it concludes the model is broken. */
+test('nothing still sends the removed trial code', () => {
+  for (const f of ['ai-worker/live-eval.mjs', 'ai-worker/followup-eval.mjs',
+                   'ai-worker/live-test.mjs', 'ai-worker/src/live.js',
+                   'live-chat.js', 'config.js']) {
+    const text = fs.readFileSync(__dirname + '/' + f, 'utf8');
+    assert.ok(!/X-Demo-Token|DEMO_ACCESS_TOKEN|IDEATION_TRIAL_TOKEN/.test(text), f);
+  }
+});

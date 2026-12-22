@@ -1,8 +1,17 @@
+/* Measures the DEPLOYED worker with real model calls, and writes
+   reports/live-evaluation.json. It used to read a trial code from a
+   file in the temp directory; there is no code any more, so it needs
+   nothing but the endpoint.
+
+   Run after deploying a prompt change:  node ai-worker/live-eval.mjs
+
+   It spends real balance - ten calls - so run it when something
+   actually changed, not as a habit. What to look at afterwards: how
+   many openings became a draft immediately while naming unknowns of
+   their own. That number is the whole reason the question rule
+   exists. */
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 const endpoint=process.env.IDEATION_ENDPOINT||'https://jca-ideation-live.ghalamansour.workers.dev';
-const token=process.env.IDEATION_TRIAL_TOKEN||fs.readFileSync(path.join(os.tmpdir(),'ideation-live-demo-token.txt'),'utf8').trim();
 const cases=[
   {id:'arabic-idea',text:'بشركتنا الكبيرة نفسي مكان واحد يجمع الأفكار ويخلينا نعرف وش صار عليها بدل ما تضيع بين الاجتماعات والواتساب.'},
   {id:'english-complete',text:'Our four warehouse coordinators copy delivery dates from SAP to a shared spreadsheet every morning. It takes each person about 20 minutes and the sheet is already stale by noon. I would like one daily export from SAP for our warehouse only. We can use the existing report; no other team needs to change how they work.'},
@@ -19,7 +28,7 @@ const selected=process.argv.includes('--all')?cases:cases.slice(0,1);
 const results=[];
 for(const c of selected){
   const start=Date.now();
-  const r=await fetch(endpoint+'/turn',{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':token},body:JSON.stringify({messages:[{role:'user',content:c.text}]}),signal:AbortSignal.timeout(90000)});
+  const r=await fetch(endpoint+'/turn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:c.text}]}),signal:AbortSignal.timeout(90000)});
   const response=await r.json();const record={id:c.id,input:c.text,status:r.status,elapsedMs:Date.now()-start,response};results.push(record);
   console.log(JSON.stringify(record));
 }

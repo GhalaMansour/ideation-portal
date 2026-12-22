@@ -1,8 +1,7 @@
 import fs from 'node:fs';
-const base=process.env.IDEATION_ENDPOINT,token=process.env.IDEATION_TRIAL_TOKEN;
-if(!base||!token)throw Error('Endpoint and trial code must be provided through the environment.');
+const base=process.env.IDEATION_ENDPOINT||'https://jca-ideation-live.ghalamansour.workers.dev';
 const results=[];
-async function post(path,body){const start=Date.now();const r=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':token},body:JSON.stringify(body),signal:AbortSignal.timeout(80000)});const out=await r.json();if(!r.ok)throw Error(path+' returned '+r.status);return {status:r.status,ms:Date.now()-start,out};}
+async function post(path,body){const start=Date.now();const r=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(80000)});const out=await r.json();if(!r.ok)throw Error(path+' returned '+r.status);return {status:r.status,ms:Date.now()-start,out};}
 let messages=[];
 for(const text of [
  'Fictional test: Operations downloads inventory, sales and service SAP reports, combines them in Excel and emails managers. This takes two hours each morning. We want a four-week automation pilot in Operations. IT owns integrations. Cost and API availability are unknown. Measure time saved, accuracy and on-time delivery. Please draft it.',

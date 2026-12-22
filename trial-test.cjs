@@ -276,3 +276,14 @@ test('bulk goes through the same gates, and names what refused', () => {
   assert.ok(/picked=new Set\(refused\.map/.test(fn), 'refused records stay selected');
   assert.ok(!/force|skipGate|bypass/i.test(fn), 'and nothing bypasses the gates');
 });
+
+/* The previous commit claimed this layout and shipped only a
+   version stamp: the heredoc that appended the CSS was inside a
+   command that did not run, and the claim went into the message
+   anyway. A check is cheaper than remembering. */
+test('the decision form is laid out in columns, not one per line', () => {
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  assert.ok(/\.bulkform, fieldset\.reviewer \{ display:grid/.test(css), 'the grid exists');
+  assert.ok(/@media \(min-width:1000px\)/.test(css), 'and widens on a laptop');
+  assert.ok(/grid-column:span 2/.test(css), 'the sentences get the width, not the pickers');
+});

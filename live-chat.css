@@ -55,3 +55,33 @@ button.end.jump::after { content: ' \2192'; font-size: .7rem; color: #4a5a70; }
 .pickall { display:flex; align-items:center; gap:.5rem; font-weight:600; }
 .bulkform { margin-top:.7rem; }
 .hint { color:#5b6b7f; font-size:.9em; margin:.4rem 0 0; }
+
+/* THE DECISION FITS ON A SCREEN.
+
+   Every control was a full-width block stacked on the next, so a
+   bulk decision ran to 860px and one record to 4081 - four and a
+   half screens to answer a question the reviewer had already made
+   up their mind about.
+
+   The markup did not need to change: each control is already a
+   .field label wrapping its caption. Two columns from 700px, three
+   from 1000. The free-text fields that carry the reasoning span two
+   columns, because those are the ones somebody writes a sentence
+   in; the pickers do not need the width. */
+.bulkform, fieldset.reviewer { display:grid; grid-template-columns:1fr; gap:.55rem .9rem; align-items:end; }
+.bulkform > .field, fieldset.reviewer > .field { margin:0; }
+.bulkform > p, .bulkform > div, .bulkform > button,
+fieldset.reviewer > p, fieldset.reviewer > div, fieldset.reviewer > button,
+fieldset.reviewer > legend { grid-column:1/-1; }
+#rv-conditional, #bulk-conditional { display:grid; grid-template-columns:inherit; gap:.55rem .9rem; align-items:end; }
+.bulkform > button, fieldset.reviewer > button { justify-self:start; }
+@media (min-width:700px){
+  .bulkform, fieldset.reviewer { grid-template-columns:1fr 1fr; }
+  #rv-conditional, #bulk-conditional { grid-template-columns:1fr 1fr; }
+}
+@media (min-width:1000px){
+  .bulkform, fieldset.reviewer { grid-template-columns:1fr 1fr 1fr; }
+  #rv-conditional, #bulk-conditional { grid-template-columns:1fr 1fr 1fr; }
+  .bulkform > .field:has(#bulk-why), .bulkform > .field:has(#bulk-next),
+  fieldset.reviewer > .field:has(#rv-why), fieldset.reviewer > .field:has(#rv-next) { grid-column:span 2; }
+}

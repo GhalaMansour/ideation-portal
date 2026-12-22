@@ -4,7 +4,23 @@
   const field=(id,label,value='',type='text')=>`<label class="field"><span>${esc(label)}</span><input id="${id}" type="${type}" value="${esc(value||'')}"></label>`;
   const choice=(id,label,values,value)=>`<label class="field"><span>${esc(label)}</span><select id="${id}">${values.map(v=>`<option ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
   const store=entry=>{const next=register.map(e=>e.id===entry.id?entry:e);localStorage.setItem(STORE,JSON.stringify(next));register=next;};
-  const val=id=>$(id).value.trim();
+  /* A field the chosen decision does not need is not rendered at
+     all, so reading one must not throw. Absent means not asked
+     for, and the gates never require what was not asked for. */
+  const val=id=>($(id)?$(id).value.trim():'');
+
+  /* THE REVIEWER IS SOMEBODY, AND STAYS SOMEBODY.
+
+     Reviewer name was an empty box on every record. Across a
+     sitting of twenty records that is twenty retypings of the same
+     name, and the one most likely to be left blank or abbreviated
+     differently each time - which makes the review history
+     unreadable later. Typed once, kept in this browser, and still
+     editable on any record. It is a convenience, not an identity:
+     the panel already says these names are not authenticated. */
+  const WHO='jca_reviewer_name';
+  const who=()=>{try{return localStorage.getItem(WHO)||'';}catch{return '';}};
+  const remember=n=>{try{if(n)localStorage.setItem(WHO,n);}catch{}};
   renderEntry=function(){
     const e=register.find(x=>x.id===selected);oldEntry();if(!e?.live)return;
     const v=e.verification||{},p=e.pilot||{};
@@ -32,9 +48,20 @@
       <details><summary>Draft revision history (${(e.draftVersions||[]).length})</summary>${(e.draftVersions||[]).map(x=>`<p>${esc(x.at)} · ${esc(x.draft.title)}</p><pre style="white-space:pre-wrap" dir="auto">${esc(JSON.stringify(x.draft,null,2))}</pre>`).join('')}</details>
       <fieldset class="reviewer"><legend>Trial reviewer decision</legend><p>Stored in this browser only. Names are not authenticated identities.</p>
       ${choice('rv-status','Status',TRIAL.statuses,e.status)}${choice('rv-dept','Business review team',['For review',...E.DEPT_NAMES],e.dept)}
-      ${field('rv-owner','Assigned owner',e.owner?.name)}${field('rv-due','Next review date',e.due,'date')}
-      ${field('rv-by','Reviewer name')}${field('rv-what','Decision / response')}${field('rv-why','Reason')}${field('rv-next','Next step')}
-      ${choice('rv-related','Merge target (only for Merged)',['',...register.filter(x=>x.id!==e.id).map(x=>x.id)],e.relation||'')}
+      ${field('rv-by','Reviewer name',who())}${field('rv-what','Decision / response')}${field('rv-why','Reason')}${field('rv-next','Next step')}
+      ${/* THE FORM FOLLOWS THE DECISION.
+
+            Nine fields appeared for every decision, including a
+            merge target whose own label read "(only for Merged)" -
+            a field admitting it should not be there. An owner and a
+            review date were asked for on a "Not now", which needs
+            neither.
+
+            What each status requires is not re-stated here: it is
+            read from TRIAL.needs(), which returns exactly what
+            review()'s gates enforce. A gate and the form cannot
+            drift apart, because there is only one of them. */''}
+      <div id="rv-conditional"></div>
       <button id="rv-save">Save review</button></fieldset>
       <details><summary>Record evidence and pilot results</summary><p>These are reviewer-entered claims. The prototype cannot independently authenticate sources or reviewers.</p>
       ${field('ev-source','Document / source reference',v.source)}${field('ev-baseline','Measured baseline',v.baseline)}${field('ev-unit','Baseline unit',v.unit)}${field('ev-period','Measurement period',v.period)}
@@ -50,7 +77,20 @@
     document.querySelectorAll('.notice.dup [data-open]').forEach(b=>b.onclick=()=>{
       selected=b.dataset.open;view='entry';render();
     });
-    $('rv-save').onclick=()=>{try{const input={status:val('rv-status'),dept:val('rv-dept'),owner:val('rv-owner'),due:val('rv-due'),by:val('rv-by'),decided:val('rv-what'),why:val('rv-why'),next:val('rv-next'),relatedId:val('rv-related')};store(TRIAL.review(e,input,today()));render();}catch(err){fail(err.message);}};
+    /* Painted now and on every status change, from the same
+       needs() the gates use. */
+    const paintConditional=()=>{
+      const n=TRIAL.needs(val('rv-status'));
+      $('rv-conditional').innerHTML =
+        (n.owner?field('rv-owner','Assigned owner',e.owner?.name):'')
+      + (n.due?field('rv-due','Next review date',e.due,'date'):'')
+      + (n.related?choice('rv-related','Merge into which idea',['',...register.filter(x=>x.id!==e.id).map(x=>x.id)],e.relation||''):'')
+      + (n.pilot&&!(e.pilot?.baseline&&e.pilot?.target)?`<p class="hint">A pilot needs a starting baseline and a target first. Record them under "Record evidence and pilot results" below.</p>`:'')
+      + (n.evidence&&!TRIAL.evidence(e).validated?`<p class="hint">Scaling needs the pilot result and a value conclusion reviewed first. Record them below.</p>`:'');
+    };
+    paintConditional();
+    $('rv-status').onchange=paintConditional;
+    $('rv-save').onclick=()=>{try{remember(val('rv-by'));const input={status:val('rv-status'),dept:val('rv-dept'),owner:val('rv-owner'),due:val('rv-due'),by:val('rv-by'),decided:val('rv-what'),why:val('rv-why'),next:val('rv-next'),relatedId:val('rv-related')};store(TRIAL.review(e,input,today()));render();}catch(err){fail(err.message);}};
     $('ev-save').onclick=()=>{try{
       const verification={source:val('ev-source'),baseline:val('ev-baseline'),unit:val('ev-unit'),period:val('ev-period'),verifiedBy:val('ev-by'),verifiedAt:val('ev-date')};
       const pilot={...p,baseline:val('pi-baseline'),target:val('pi-target'),result:val('pi-result'),resultSource:val('pi-source'),reviewedBy:val('pi-by'),reviewedAt:val('pi-date'),valueConclusion:val('pi-value'),valueConfirmedBy:val('pi-confirm')};
@@ -96,6 +136,8 @@
     'Fewest gaps first':   (a,b) => signals(a).gaps-signals(b).gaps
   };
   let sortBy='Newest first';
+  let picked=new Set();
+  let bulkNote=null;
   const chips = e => {
     const g = signals(e);
     const out = [];
@@ -111,10 +153,71 @@
     $('rid').textContent='TRIAL REGISTER';$('rtitle').textContent=register.length+' ideas';$('status').textContent='Browser storage';$('steps').innerHTML='';$('role').textContent='REVIEW';$('heading').textContent='Ideas and next steps';
     const rows=register.filter(e=>(!filterDept||e.dept===filterDept)&&(!filterStatus||e.status===filterStatus))
       .slice().sort(SORTS[sortBy]||SORTS['Newest first']);
-    $('form').innerHTML=`<p>Live trial submissions and illustrative samples are labelled separately. No automated score is evidence of value.</p>${choice('fd','Team',['',...new Set(register.map(e=>e.dept))],filterDept)}${choice('fs','Status',['',...TRIAL.statuses],filterStatus)}${choice('fo','Sort by',Object.keys(SORTS),sortBy)}<div class="reglist">${rows.map(e=>`<button class="regrow" data-open="${esc(e.id)}"><span class="regtop"><b>${esc(e.id)}</b> ${statusTag(e.status)} <span class="tag">${e.live?'Trial submission':'Illustrative sample'}</span></span><span class="regbody" dir="auto">${esc(e.draft?.title||e.problem.slice(0,150))}</span><small>${esc(e.dept)} · ${esc(e.level||'Scope not confirmed')} · ${esc(e.live?TRIAL.evidence(e).label:'Example data — not company results')}</small>${e.owner?`<small>Owner: ${esc(e.owner.name)}${e.due?' · Review: '+esc(e.due):''}</small>`:''}${e.live?chips(e):''}</button>`).join('')}</div>`;
-    $('fd').onchange=()=>{filterDept=val('fd');render();};$('fs').onchange=()=>{filterStatus=val('fs');render();};
-    $('fo').onchange=()=>{sortBy=val('fo');render();};
+    $('form').innerHTML=`<p>Live trial submissions and illustrative samples are labelled separately. No automated score is evidence of value.</p>${choice('fd','Team',['',...new Set(register.map(e=>e.dept))],filterDept)}${choice('fs','Status',['',...TRIAL.statuses],filterStatus)}${choice('fo','Sort by',Object.keys(SORTS),sortBy)}${rows.length?`<div class="bulkbar"><label class="pickall"><input type="checkbox" id="pick-all"> ${picked.size?picked.size+' selected':'Select all '+rows.length}</label>${picked.size?`
+      <div class="bulkform">
+        ${choice('bulk-status','Decision for all '+picked.size,TRIAL.statuses,'Not now')}
+        ${choice('bulk-dept','Business review team',['',...E.DEPT_NAMES],'')}
+        ${field('bulk-by','Your name',who())}${field('bulk-what','Decision / response')}
+        ${field('bulk-why','Reason')}${field('bulk-next','Next step')}
+        <div id="bulk-conditional"></div>
+        <button id="bulk-apply" class="primary">Apply to ${picked.size}</button>
+        <p class="hint">Each record goes through the same checks as if you opened it. Any that cannot take this decision stay as they are and are listed back to you.</p>
+      </div>`:''}</div>`:''}${bulkNote?`<div class="notice${bulkNote.refused.length?' dup':''}"><b>${bulkNote.done} updated${bulkNote.refused.length?', '+bulkNote.refused.length+' refused':''}</b>${bulkNote.refused.map(r=>`<p>${esc(r)}</p>`).join('')}${bulkNote.refused.length?'<p>Those are still selected, and unchanged.</p>':''}</div>`:''}<div class="reglist">${rows.map(e=>`<div class="regline"><input type="checkbox" data-pick="${esc(e.id)}" aria-label="Select ${esc(e.id)}"><button class="regrow" data-open="${esc(e.id)}"><span class="regtop"><b>${esc(e.id)}</b> ${statusTag(e.status)} <span class="tag">${e.live?'Trial submission':'Illustrative sample'}</span></span><span class="regbody" dir="auto">${esc(e.draft?.title||e.problem.slice(0,150))}</span><small>${esc(e.dept)} · ${esc(e.level||'Scope not confirmed')} · ${esc(e.live?TRIAL.evidence(e).label:'Example data — not company results')}</small>${e.owner?`<small>Owner: ${esc(e.owner.name)}${e.due?' · Review: '+esc(e.due):''}</small>`:''}${e.live?chips(e):''}</button></div>`).join('')}</div>`;
+    $('fd').onchange=()=>{filterDept=val('fd');bulkNote=null;render();};$('fs').onchange=()=>{filterStatus=val('fs');bulkNote=null;render();};
+    $('fo').onchange=()=>{sortBy=val('fo');bulkNote=null;render();};
     document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{selected=b.dataset.open;view='entry';render();});
+
+    /* MANY RECORDS, ONE DECISION - AND THE SAME GATES.
+
+       Every record had to be opened, decided and saved on its own.
+       Thirteen departments feeding one register means a reviewer
+       returning to a screen where most of what is waiting needs the
+       same answer: not now, or over to that team. One at a time
+       turns a ten-minute sitting into an hour, and the usual
+       outcome is that nobody comes back.
+
+       What makes this safe is that bulk does NOT get its own
+       shortcut through the rules. Each record goes through
+       TRIAL.review() exactly as it would alone, so every gate -
+       owner and date for an assignment, a baseline before a pilot,
+       a validated value before scaling, a linked id before merging
+       - still applies. A record whose gate refuses is NOT changed
+       and NOT hidden: it is named with the reason it refused, so a
+       reviewer learns which ones still need opening rather than
+       believing all twenty went through. */
+    const ids=rows.map(r=>r.id);
+    picked=new Set([...picked].filter(id=>ids.includes(id)));
+    document.querySelectorAll('[data-pick]').forEach(c=>{
+      c.checked=picked.has(c.dataset.pick);
+      c.onchange=()=>{c.checked?picked.add(c.dataset.pick):picked.delete(c.dataset.pick);render();};
+    });
+    if($('pick-all')){
+      $('pick-all').checked=ids.length>0&&ids.every(id=>picked.has(id));
+      $('pick-all').onchange=()=>{picked=$('pick-all').checked?new Set(ids):new Set();render();};
+    }
+    if($('bulk-status'))$('bulk-status').onchange=()=>{
+      const n=TRIAL.needs(val('bulk-status'));
+      $('bulk-conditional').innerHTML=(n.owner?field('bulk-owner','Assigned owner for all of them'):'')
+        +(n.due?field('bulk-due','Next review date for all of them','','date'):'')
+        +(n.related||n.pilot||n.evidence?`<p class="hint">${esc(val('bulk-status'))} is decided one record at a time - it needs something specific to each. Open them individually.</p>`:'');
+    };
+    if($('bulk-apply'))$('bulk-apply').onclick=()=>{
+      const chosen=[...picked];
+      remember(val('bulk-by'));
+      const done=[],refused=[];
+      for(const id of chosen){
+        const e=register.find(x=>x.id===id); if(!e)continue;
+        try{
+          const next=TRIAL.review(e,{status:val('bulk-status'),dept:val('bulk-dept'),owner:val('bulk-owner'),
+            due:val('bulk-due'),by:val('bulk-by'),decided:val('bulk-what'),why:val('bulk-why'),next:val('bulk-next'),
+            relatedId:''},today());
+          store(next); done.push(id);
+        }catch(err){ refused.push(id+': '+err.message); }
+      }
+      picked=new Set(refused.map(r=>r.split(':')[0]));
+      bulkNote={done:done.length,refused};
+      render();
+    };
   };
   renderBoard=function(){
     const m=TRIAL.metrics(register,today());$('rid').textContent='COUNCIL · TRIAL';$('rtitle').textContent='From proposals to demonstrated value';$('status').textContent='Not production results';$('steps').innerHTML='';$('role').textContent='EVIDENCE';$('heading').textContent='What has actually been checked';

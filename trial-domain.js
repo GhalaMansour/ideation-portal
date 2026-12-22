@@ -12,6 +12,28 @@
     const validated=!!(measured&&p.valueConclusion&&p.valueConfirmedBy);
     return {documented,verified,baseline,measured,validated,label:validated?'Value validated by reviewer':measured?'Pilot result reviewed':baseline?'Baseline reviewed':verified?'Evidence reviewed':documented?'Source recorded — not verified':'Employee-reported — not verified'};
   }
+  /* WHAT A DECISION NEEDS, READ OFF THE GATES THEMSELVES.
+
+     review() below is the only authority on what a status requires.
+     The form used to hand-write its own idea of that and show all
+     nine fields for every decision, including a merge target
+     labelled "(only for Merged)" - a field admitting in its own
+     label that it should not be there.
+
+     needs() returns the same requirements the gates enforce, so a
+     form built from it cannot ask for a field the decision does not
+     need, and cannot omit one it does. Change a gate and the form
+     changes with it. */
+  function needs(status){
+    return {
+      always: ['by','decided','why','next'],
+      owner:  ['With the department','Needs information','In pilot'].includes(status),
+      due:    ['With the department','Needs information','In pilot'].includes(status),
+      pilot:  status==='In pilot',
+      evidence: status==='Scaled',
+      related: status==='Merged'
+    };
+  }
   function review(e,input,date){
     const r=Object.fromEntries(Object.entries(input).map(([k,v])=>[k,typeof v==='string'?v.trim():v]));
     if(!r.by||!r.decided||!r.why||!r.next)throw Error('Enter your name, decision, reason and next step.');
@@ -35,6 +57,6 @@
       inPilot:rows.filter(e=>e.status==='In pilot').length,
       overdue:rows.filter(e=>e.due&&e.due<date&&!['Scaled','Merged','Not proceeding'].includes(e.status)).length};
   }
-  const api={cleanList,cleanDraft,statuses,evidence,review,metrics};
+  const api={cleanList,cleanDraft,statuses,evidence,needs,review,metrics};
   if(typeof module!=='undefined')module.exports=api;root.TRIAL=api;
 })(typeof window!=='undefined'?window:globalThis);

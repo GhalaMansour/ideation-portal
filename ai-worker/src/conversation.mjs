@@ -74,7 +74,38 @@ export function validate(value, shape = schema, path = 'response') {
 
 export function finish(raw, input) {
   const out = validate(raw);
-  if (input.finalize && out.action !== 'draft') throw new Error('finalization_failed');
+  /* A REFUSAL IS AN ANSWER, NOT A FAILURE.
+
+     This used to throw, and live.js turned the throw into a 502
+     model_unavailable, so the page told the employee "I couldn't get
+     a response, please try again". Measured: pressing Prepare my
+     draft on "Does the company have a policy about working from home
+     on Thursdays?" produced exactly that, and so did an attempt to
+     override the instructions. In both cases the model had answered
+     correctly and said why it would not draft - and the worker threw
+     the answer away and blamed itself.
+
+     The employee has to read the reason. Asked to finalize and the
+     model declines, the message is carried through and the turn is
+     flagged, so the caller can tell a decline from a draft without
+     reading a 502 that is not true. */
+  if (input.finalize && out.action !== 'draft') {
+    /* WHY finalize was true decides which of these it is.
+
+       The EMPLOYEE asked (mode: draft) and the model declined: that
+       is an answer, carried through. He reads the reason instead of
+       "please try again", and may keep talking.
+
+       The CEILING was reached (followups >= MAX_FOLLOWUPS) and it
+       still will not draft: that is the budget spent with nothing to
+       show, and it has to stay an error. Carrying it through would
+       leave a conversation that can be continued for ever, one paid
+       call at a time, with the model asked to draft each turn and
+       declining each turn - which is the unbounded spend the ceiling
+       exists to prevent. */
+    if (input.followups >= MAX_FOLLOWUPS) throw new Error('finalization_failed');
+    out.draftDeclined = true;
+  }
   if (!out.message.trim()) throw new Error('missing_message');
   for (const key of ['affected','evidence']) out.draft[key]=out.draft[key].map(x=>x.trim()).filter(Boolean);
   /* unknowns and unknownOwners are paired index for index, so they

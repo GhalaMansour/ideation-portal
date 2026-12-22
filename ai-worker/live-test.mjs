@@ -55,7 +55,21 @@ test('empty messages are rejected',async()=>assert.equal((await worker.fetch(req
 test('no unbounded conversation payload',()=>assert.throws(()=>prepare({messages:Array(25).fill({role:'user',content:'x'})})));
 test('skipped replies still count toward hidden ceiling',()=>{const messages=[{role:'user',content:'An idea'}];for(let i=0;i<MAX_FOLLOWUPS;i++)messages.push({role:'assistant',content:'Question '+i},{role:'user',content:'I don’t know'});assert.equal(prepare({messages}).finalize,true);});
 test('user can ask for draft early',()=>assert.equal(prepare({...conversation,mode:'draft'}).finalize,true));
-test('model cannot continue after server ceiling',()=>assert.throws(()=>finish(sample(),{finalize:true}),/finalization_failed/));
+/* Two different refusals, and they must not be treated alike.
+   Measured against the deployed worker: pressing Prepare my draft on
+   a policy question returned 502 model_unavailable, so the page said
+   "I couldn't get a response, please try again" when the model had
+   answered and said why it would not draft. */
+test('the employee asking, and being declined, is an answer not a failure',()=>{
+  const out=finish(sample(),{finalize:true,followups:0});
+  assert.equal(out.action,'ask');
+  assert.equal(out.draftDeclined,true);
+  assert.ok(out.message.length,'and his reason reaches him');
+});
+/* The ceiling still bites. Carried through, a conversation past the
+   budget could be continued for ever, one paid call per turn, the
+   model asked to draft and declining each time. */
+test('model cannot continue after server ceiling',()=>assert.throws(()=>finish(sample(),{finalize:true,followups:MAX_FOLLOWUPS}),/finalization_failed/));
 test('final draft is accepted without fabricated fields',()=>{const s=sample();s.action='draft';assert.equal(finish(s,{finalize:true}).action,'draft');});
 test('upstream failure never becomes a canned answer',async()=>{const r=await worker.fetch(req(conversation),{...env,AI:{run:async()=>{throw Error('SECRET PROVIDER DETAIL');}}});assert.equal(r.status,502);assert.ok(!(await r.text()).includes('SECRET PROVIDER DETAIL'));});
 test('malformed model output does not become a fake success',async()=>assert.equal((await worker.fetch(req(conversation),{...env,AI:{run:async()=>({response:'not JSON'})}})).status,502));

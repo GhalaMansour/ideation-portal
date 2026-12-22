@@ -129,13 +129,37 @@ test('nothing still sends the removed trial code', () => {
 const codeOf = file => fs.readFileSync(__dirname + '/' + file, 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/^\s*\/\/.*$/gm, '');
-test('consent for the related search is asked in the page', () => {
+/* This used to guard an in-page consent panel in front of a "Find
+   related ideas" button. Both are gone. Permission was being asked
+   for the button while the same search ran automatically at save
+   without asking - which is not a consent model, it is an
+   inconsistency.
+
+   What replaced it: the check runs by itself once there is a draft,
+   and what gets sent is stated in the note at the foot of the form,
+   where it can be read BEFORE typing rather than in a dialog after.
+   So the thing to guard is that the disclosure is up front and that
+   no dialog stands in the search path. */
+test('what is sent is stated before typing, and no dialog asks later', () => {
   const chat = codeOf('live-chat.js');
   const from = chat.indexOf('async function searchRelated');
   assert.ok(from >= 0, 'searchRelated must exist');
-  const fn = chat.slice(from, from + 1200);
-  assert.ok(!/confirm\(/.test(fn), 'no native dialog in the search path');
-  assert.ok(/searchConsent/.test(fn), 'consent is state the page can render');
+  assert.ok(!/confirm\(/.test(chat.slice(from, from + 1200)), 'no native dialog in the search path');
+  assert.ok(!/searchConsent|live-consent/.test(chat), 'the consent panel and its state are gone');
+  assert.ok(/id="live-related"/.test(chat) === false, 'and so is the button');
+
+  const note = chat.slice(chat.indexOf('live-trial-note'), chat.indexOf('live-trial-note') + 900);
+  assert.ok(/Cloudflare/.test(note) && /Claude/.test(note), 'the note names where the text goes');
+  assert.ok(/register entries/.test(note), 'and that other records are sent too');
+  assert.ok(/fictional/i.test(note), 'and asks for fictional examples');
+});
+test('the search starts itself, and only once', () => {
+  const chat = codeOf('live-chat.js');
+  assert.ok(/if\(registrable&&!state\.saved&&state\.searchState==='idle'\)searchRelated\(\)/.test(chat),
+    'it starts from paint, once there is a registrable draft');
+  const from = chat.indexOf('async function searchRelated');
+  assert.ok(/state\.searchState!=='idle'\)return/.test(chat.slice(from, from + 300)),
+    'and guards against re-entry, or every repaint would call the model again');
 });
 test('a saved record is not labelled as the reader-s draft', () => {
   const chat = fs.readFileSync(__dirname + '/live-chat.js', 'utf8');
@@ -183,4 +207,30 @@ test('the search compares the draft and his own words', () => {
   assert.ok(/e\.problem/.test(fn), 'the English draft');
   assert.ok(/role === 'user'/.test(fn), "and the employee's own messages");
   assert.ok(!/query: record\.problem/.test(chat), 'nothing still sends the draft alone');
+});
+
+/* Measured: pressing Prepare my draft on a policy question, and on
+   an attempt to override the instructions, returned HTTP 502
+   model_unavailable - so the page said "I couldn't get a response,
+   please try again" when the model had in fact answered and said
+   why it would not draft. A refusal is an answer. */
+test('a refusal is carried through, not reported as a model failure', () => {
+  const conv = fs.readFileSync(__dirname + '/ai-worker/src/conversation.mjs', 'utf8');
+  assert.ok(/out\.draftDeclined = true/.test(conv),
+    'a decline the employee asked for is flagged, not thrown');
+  assert.ok(/if \(input\.followups >= MAX_FOLLOWUPS\) throw new Error\('finalization_failed'\)/.test(conv),
+    'and the throw survives only for the ceiling, which guards the spend');
+});
+/* And a draft with neither a situation nor a proposal is not a
+   record. Structural, not a list of subjects: thin is a reviewer's
+   judgment, empty is not a proposal yet. */
+test('nothing without a situation and a proposal can be saved', () => {
+  const chat = codeOf('live-chat.js');
+  assert.ok(/const registrable = !!\(state\.draft && \(state\.draft\.situation\|\|''\)\.trim\(\) && \(state\.draft\.proposal\|\|''\)\.trim\(\)\)/.test(chat),
+    'one test decides it');
+  const from = chat.indexOf('const review = state.draft');
+  assert.ok(/registrable[\s\S]{0,200}live-save/.test(chat.slice(from, from + 700)),
+    'the save control is behind it');
+  assert.ok(/if\(registrable&&!state\.saved&&state\.searchState==='idle'\)searchRelated\(\)/.test(chat),
+    'and so is the duplicate search, which would otherwise pay for nothing');
 });

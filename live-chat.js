@@ -13,7 +13,7 @@
      link you hand to somebody must never do. */
   if (!endpoint) return;
   let state;
-  const fresh = () => ({messages:[],draft:null,assessment:null,meta:null,text:'',busy:false,error:'',retryMode:null,saved:null,name:'',similar:[],versions:[],searchState:'idle',searchConsent:null});
+  const fresh = () => ({messages:[],draft:null,assessment:null,meta:null,text:'',busy:false,error:'',retryMode:null,saved:null,name:'',similar:[],versions:[],searchState:'idle'});
   state=fresh();
   const ar = () => /[\u0621-\u064a]/.test(state.messages.filter(m=>m.role==='user').at(-1)?.content||state.text);
   const say = (en,arabic) => ar()?arabic:en;
@@ -77,22 +77,30 @@
     state.messages.push({role:'user',content:text});state.text='';state.draft=null;state.similar=[];state.searchState='idle';
     call('conversation');
   }
+  /* ONE SEARCH, RUN FOR BOTH SIDES, PRESSED BY NEITHER.
+
+     There used to be a button here and a consent panel in front of
+     it, while the same search also ran automatically when a record
+     was saved. Two paths doing one job, and permission asked for
+     the one while the other went ahead silently - which is not a
+     consent model, it is an inconsistency.
+
+     It runs as soon as there is a draft. The submitter sees a match
+     before he saves, which is the one thing the search can usefully
+     tell HIM - your idea may already be here, say what is different
+     or leave it. The reviewer gets the same finding on the record.
+     What is sent is stated in the note at the foot of the page,
+     where somebody can read it before typing, instead of in a
+     dialog after they already have. */
   async function searchRelated(){
-    if(!state.draft||state.busy)return;
-    /* Consent is asked in the page, not with confirm(). A native
-       dialog cannot be styled, cannot be read in the employee's
-       language, blocks the whole tab, and is dismissed by anything
-       that suppresses dialogs - which is exactly what happened while
-       testing this: the browser answered Cancel and the search
-       silently did nothing. Consent that can vanish is not consent. */
-    if(!state.searchConsent){state.searchConsent='asked';paint();return;}
-    state.searchState='loading';state.busy=true;paint();
+    if(!state.draft||state.busy||state.searchState!=='idle')return;
+    state.searchState='loading';paint();
     try{
-      const candidates=register.slice(0,96).map(e=>({id:e.id,text:e.problem}));
-      const r=await fetch(endpoint+'/related',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(80000),body:JSON.stringify({fictionalTrial:true,query:[state.draft.situation,state.draft.proposal].join('\n'),candidates})});
-      if(!r.ok)throw Error('search');const out=await r.json();if(!Array.isArray(out.matches))throw Error('search');
-      state.similar=out.matches.filter(x=>candidates.some(c=>c.id===x.id));state.searchState='done';
-    }catch{state.searchState='error';}finally{state.busy=false;paint();}
+      const probe={problem:[state.draft.title,state.draft.situation,state.draft.proposal,state.draft.outcome].filter(Boolean).join('\n\n'),
+                   conversation:state.messages};
+      const found=await findNeighbours({...probe,id:''});
+      state.similar=found;state.searchState='done';
+    }catch{state.searchState='error';}finally{paint();}
   }
   /* Near-duplicate detection runs when the idea is SAVED, for
      everybody, without being asked for.
@@ -236,17 +244,53 @@
     const pending=state.busy?`<div class="live-pending" role="status">${say('Thinking about your idea…','أراجع فكرتك…')}</div>`:'';
     const error=state.error?`<div class="live-error" role="alert" dir="auto">${html(state.error)}${state.retryMode?'<button id="live-retry">Try again</button>':''}</div>`:'';
     const draft=state.draft?draftHTML(state.draft):'';
-    const related=state.draft&&!state.saved?`<section class="live-related"><button id="live-related" ${state.busy?'disabled':''}>${state.searchState==='loading'?'Looking for related ideas…':'Find related ideas'}</button>${state.searchConsent==='asked'?`<div class="live-consent"><p dir="auto">${esc(say(
-          'Trial data only. This sends the text of your idea, and up to three candidate ideas from this browser\u2019s register, to Cloudflare and then to Claude to compare. Confirm they are fictional examples.',
-          '\u0628\u064a\u0627\u0646\u0627\u062a \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0641\u0642\u0637. \u0647\u0630\u0627 \u064a\u0631\u0633\u0644 \u0646\u0635 \u0641\u0643\u0631\u062a\u0643\u060c \u0648\u0644\u063a\u0627\u064a\u0629 \u062b\u0644\u0627\u062b \u0623\u0641\u0643\u0627\u0631 \u0645\u0646 \u0633\u062c\u0644 \u0647\u0630\u0627 \u0627\u0644\u0645\u062a\u0635\u0641\u062d\u060c \u0625\u0644\u0649 Cloudflare \u062b\u0645 \u0625\u0644\u0649 Claude \u0644\u0644\u0645\u0642\u0627\u0631\u0646\u0629. \u0623\u0643\u0651\u062f \u0623\u0646\u0647\u0627 \u0623\u0645\u062b\u0644\u0629 \u063a\u064a\u0631 \u062d\u0642\u064a\u0642\u064a\u0629.'))}</p>
-        <button id="live-consent-yes" class="primary">${esc(say('Confirm and search','\u0623\u0643\u0651\u062f \u0648\u0627\u0628\u062d\u062b'))}</button>
-        <button id="live-consent-no" class="quiet">${esc(say('Cancel','\u0625\u0644\u063a\u0627\u0621'))}</button></div>`:''}${state.searchState==='error'?'<p>Search is unavailable. You can still save and try again later.</p>':''}${state.searchState==='done'&&!state.similar.length?'<p>No closely related ideas found in this browser’s register.</p>':''}${state.similar.map(x=>`<div class="notice"><b>${esc(x.id)} · ${x.relation==='same_problem'?'Potentially the same problem':'Related opportunity'}</b><p dir="auto">${html(x.reason)}</p></div>`).join('')}${state.similar.length?'<p>Tell me what is different in your case. Your idea will not be rejected or merged automatically.</p>':''}</section>`:'';
+    /* The result panel. No button and no dialog: the check starts
+       itself as soon as there is a draft, and says plainly when it
+       found nothing. */
+    const sameTxt = say('Possibly the same problem','\u0631\u0628\u0645\u0627 \u0646\u0641\u0633 \u0627\u0644\u0645\u0634\u0643\u0644\u0629');
+    const relTxt  = say('Related','\u0642\u0631\u064a\u0628\u0629');
+    const related = state.draft && !state.saved
+      ? '<section class="live-related">'
+        + (state.searchState==='loading'
+            ? `<p role="status">${esc(say('Checking whether this is already in the register\u2026','\u0623\u062a\u062d\u0642\u0642 \u0625\u0646 \u0643\u0627\u0646\u062a \u0645\u0648\u062c\u0648\u062f\u0629 \u0641\u064a \u0627\u0644\u0633\u062c\u0644\u2026'))}</p>` : '')
+        + (state.searchState==='error'
+            ? `<p>${esc(say('The register could not be checked. You can still save.','\u0645\u0627 \u0642\u062f\u0631\u062a \u0623\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0633\u062c\u0644. \u062a\u0642\u062f\u0631 \u062a\u062d\u0641\u0638 \u0639\u0644\u0649 \u0643\u0644 \u062d\u0627\u0644.'))}</p>` : '')
+        + (state.searchState==='done' && !state.similar.length
+            ? `<p>${esc(say('Nothing like this in the register yet.','\u0645\u0627 \u0641\u064a\u0647 \u0634\u064a \u0645\u062b\u0644\u0647\u0627 \u0641\u064a \u0627\u0644\u0633\u062c\u0644 \u0644\u0644\u062d\u064a\u0646.'))}</p>` : '')
+        + state.similar.map(x => `<div class="notice"><b>${esc(x.id)} \u00b7 ${esc(x.relation==='same_problem'?sameTxt:relTxt)}</b><p dir="auto">${html(x.reason||'')}</p></div>`).join('')
+        + (state.similar.length
+            ? `<p>${esc(say('Tell me what is different in your case. Your idea will not be rejected or merged automatically.','\u0642\u0648\u0644\u064a \u0648\u0634 \u0627\u0644\u0641\u0631\u0642 \u0641\u064a \u062d\u0627\u0644\u062a\u0643. \u0641\u0643\u0631\u062a\u0643 \u0645\u0627 \u0631\u0627\u062d \u062a\u0646\u0631\u0641\u0636 \u0648\u0644\u0627 \u062a\u0646\u062f\u0645\u062c \u062a\u0644\u0642\u0627\u0626\u064a\u0627\u064b.'))}</p>` : '')
+        + '</section>'
+      : '';
     const saved=state.saved?`<div class="live-saved" role="status"><h3>Saved · ${esc(state.saved)}</h3><p>Your proposal is saved in this browser for the trial. It has not been sent to a team.</p><button id="live-open-record">Open proposal</button></div>`:'';
     const composer=state.saved?'':`<div class="live-compose"><label class="sr-only" for="live-input">Message your idea partner</label><textarea id="live-input" dir="auto" rows="3" maxlength="6000" ${state.busy?'disabled':''} placeholder="${state.draft?'Add a correction or something you want to change…':'Tell me about your idea or what happens today…'}">${esc(state.text)}</textarea><div class="live-compose-actions"><span>English or العربية</span><button id="live-send" class="primary" ${state.busy?'disabled':''}>Send <span aria-hidden="true">↗</span></button></div></div>`;
-    const review=state.draft&&!state.saved?`<div class="live-review"><label for="live-name">Your name and team</label><input id="live-name" value="${esc(state.name)}" autocomplete="name"><button id="live-save" class="primary">Save proposal</button></div>`:'';
+    /* A RECORD NEEDS SOMETHING TO BE A RECORD.
+
+       Pressing Prepare my draft on a request for a colleague's sick
+       leave produced a draft titled "No proposal described", with
+       department UNCLEAR and nothing in it - and it could be saved.
+       The register would then hold an entry that says a proposal was
+       not described, which costs a reviewer a read to learn nothing.
+
+       The test is structural, not a list of subjects: a record needs
+       a situation AND a proposal. Anything with both is registrable,
+       however thin or badly framed, because thin is a reviewer's
+       judgment to make. Anything with neither is not a proposal yet,
+       whatever it is about. The conversation stays open, so he can
+       keep going and save once there is something. */
+    const registrable = !!(state.draft && (state.draft.situation||'').trim() && (state.draft.proposal||'').trim());
+    const review = state.draft && !state.saved
+      ? (registrable
+          ? `<div class="live-review"><label for="live-name">Your name and team</label><input id="live-name" value="${esc(state.name)}" autocomplete="name"><button id="live-save" class="primary">Save proposal</button></div>`
+          : `<div class="live-review"><p dir="auto">${esc(say(
+              'There is not a proposal here yet - no situation and no change to make. Keep going in the conversation and this will become saveable.',
+              '\u0644\u0633\u0647 \u0645\u0627 \u0641\u064a\u0647 \u0645\u0642\u062a\u0631\u062d \u0647\u0646\u0627 - \u0644\u0627 \u0648\u0636\u0639 \u0648\u0644\u0627 \u062a\u063a\u064a\u064a\u0631 \u0645\u0642\u062a\u0631\u062d. \u0643\u0645\u0651\u0644 \u0641\u064a \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0648\u0628\u064a\u0635\u064a\u0631 \u0642\u0627\u0628\u0644 \u0644\u0644\u062d\u0641\u0638.'))}</p></div>`)
+      : '';
     $('form').innerHTML=scaffold+`<div class="live-thread" role="log" aria-label="Conversation">${welcome}${thread}</div>`+pending+error+draft+related+saved+composer+review+
       (!state.draft&&state.messages.length&&!state.busy&&!state.saved?'<button id="live-draft" class="quiet">Prepare my draft</button>':'')+
-      '<p class="live-trial-note">Private trial · Saved on this device · No team notification is sent</p>';
+      `<p class="live-trial-note">${esc(say(
+        'Private trial \u00b7 Saved on this device \u00b7 No team notification is sent \u00b7 Your message, and other register entries it is compared against, are sent to Cloudflare and Claude. Use fictional examples.',
+        '\u062a\u062c\u0631\u0628\u0629 \u062e\u0627\u0635\u0629 \u00b7 \u0645\u062d\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632 \u00b7 \u0645\u0627 \u064a\u0648\u0635\u0644 \u0625\u0634\u0639\u0627\u0631 \u0644\u0623\u064a \u0642\u0633\u0645 \u00b7 \u0643\u0644\u0627\u0645\u0643\u060c \u0648\u0623\u0641\u0643\u0627\u0631 \u0627\u0644\u0633\u062c\u0644 \u0627\u0644\u0644\u064a \u064a\u0646\u0642\u0627\u0631\u0646 \u0641\u064a\u0647\u0627\u060c \u062a\u0646\u0631\u0633\u0644 \u0644\u0640Cloudflare \u0648Claude. \u0627\u0633\u062a\u062e\u062f\u0645 \u0623\u0645\u062b\u0644\u0629 \u063a\u064a\u0631 \u062d\u0642\u064a\u0642\u064a\u0629.'))}</p>`;
     bindNew();
     const input=$('live-input');if(input){input.oninput=()=>{state.text=input.value;input.style.height='auto';input.style.height=Math.min(input.scrollHeight,210)+'px';};input.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();sendMessage();}};}
     if($('live-send'))$('live-send').onclick=sendMessage;
@@ -254,9 +298,8 @@
     if($('live-draft'))$('live-draft').onclick=()=>call('draft');
     if($('live-name'))$('live-name').oninput=e=>{state.name=e.target.value;};
     if($('live-save'))$('live-save').onclick=saveProposal;
-    if($('live-related'))$('live-related').onclick=searchRelated;
-    if($('live-consent-yes'))$('live-consent-yes').onclick=()=>{state.searchConsent='given';searchRelated();};
-    if($('live-consent-no'))$('live-consent-no').onclick=()=>{state.searchConsent=null;paint();};
+    /* No button: the check starts itself once a draft exists. */
+    if(registrable&&!state.saved&&state.searchState==='idle')searchRelated();
     if($('live-open-record'))$('live-open-record').onclick=()=>{selected=state.saved;view='entry';render();};
   };
   function bindNew(){if($('live-new'))$('live-new').onclick=()=>{if(state.busy)return;if(state.messages.length&&!state.saved&&!confirm('Start a new conversation? Your unsaved draft will be cleared.'))return;state=fresh();paint();};}

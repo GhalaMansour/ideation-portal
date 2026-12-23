@@ -510,3 +510,44 @@ test('the guide states what leaves the browser', () => {
   assert.ok(/fictional/i.test(html), 'and it repeats the trial warning');
   assert.ok(/not an approved process/.test(html), 'and that this is not an approved process');
 });
+
+/* ============================================================
+   ONE FINISH LINE ON THE SCREEN
+   ============================================================
+   Send and Save proposal appear together from the moment a
+   draft exists, one per column. They were both .primary - same
+   fill, same pill, same corner - so the submitter had no way to
+   tell which one ended the task. Nothing in either line of code
+   was wrong; the fault only existed between them, which is why
+   it survived until somebody looked at the running page.
+
+   So the test is about the pair, not either button: at most one
+   filled call to action in the submitter's view, and the one
+   that keeps it is the one that writes the record.
+   ============================================================ */
+test('only the button that ends the task is a filled primary', () => {
+  const chat = codeOf('live-chat.js');
+  const ids = [...chat.matchAll(/<button id="(live-send|live-save)"[^>]*>/g)];
+  assert.equal(ids.length, 2, 'the submitter still has a send and a save');
+  for (const [tag, id] of ids) {
+    const filled = /class="[^"]*\bprimary\b/.test(tag);
+    if (id === 'live-save') assert.ok(filled, 'saving is the finish line and stays filled');
+    else assert.ok(!filled, 'send must not wear the same fill as save: ' + tag);
+  }
+});
+test('the send button says its name even with no words in it', () => {
+  const chat = codeOf('live-chat.js');
+  const tag = (chat.match(/<button id="live-send"[^>]*>/) || [''])[0];
+  assert.ok(/aria-label=/.test(tag), 'an icon-only button needs an accessible name');
+  assert.ok(/Sending/.test(tag), 'and it should report the wait, not go silent');
+  const body = (chat.match(/<button id="live-send"[\s\S]{0,400}?<\/button>/) || [''])[0];
+  assert.ok(/<svg/.test(body), 'the label is a mark now, not the word Send');
+  assert.ok(!/↗/.test(body), 'up-right is the external-link glyph; this opens nothing');
+});
+test('the send button is a different shape, not a paler pill', () => {
+  const css = fs.readFileSync(__dirname + '/live-chat.css', 'utf8');
+  const rule = (css.match(/\.live-compose-actions \.send\{[^}]*\}/) || [''])[0];
+  assert.ok(/border-radius:var\(--r-pill\)/.test(rule), 'round, so the eye separates it from the pill');
+  assert.ok(/(width:44px)/.test(rule) && /height:44px/.test(rule), 'and still a 44px target');
+  assert.ok(!/#[0-9a-f]{3,6}/i.test(rule), 'colours come from the tokens: ' + rule);
+});

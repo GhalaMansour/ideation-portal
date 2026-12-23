@@ -293,3 +293,48 @@ fieldset.reviewer > legend { grid-column:1/-1; }
    and it cannot be clicked while it is out of date. */
 .ws-doc.is-stale { opacity:.45; filter:saturate(.7); pointer-events:none; transition:opacity .2s ease; }
 @media (prefers-reduced-motion:reduce){ .ws-doc.is-stale { transition:none; } }
+
+/* TWO BUTTONS, AND ONLY ONE OF THEM IS THE FINISH LINE.
+   Send and Save proposal were both .primary: the same filled
+   blue, the same pill, each sitting at the bottom right of its
+   own column. Side by side they read as twins, and nothing on
+   the screen said which one ends the task. Ghala caught it in a
+   screenshot; the diff looked fine, because each button is
+   defensible on its own and they are written 18 lines apart.
+
+   They are not twins. Send carries the conversation on and can
+   be pressed all day; Save writes the record, hands out the
+   number, and is pressed once. So they stop looking alike.
+
+   Save keeps the filled pill. Send becomes a round icon button -
+   a DIFFERENT SHAPE, not a paler copy of the same shape, so the
+   eye separates them before it reads either one. It fills in on
+   hover and focus, so it is not timid; at rest it carries much
+   less weight than the pill beside it.
+
+   The arrow points up, not up-right. Up-right is the external-
+   link glyph nearly everywhere, and this opens nothing.
+
+   Icon-only means the words are gone, so the name moves to
+   aria-label, which also carries the busy state - a spinner
+   would be a second thing to maintain for one second of wait. */
+.live-compose-actions .send{
+  width:44px; height:44px; min-height:44px; padding:0; flex:none;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:var(--r-pill); box-shadow:none;
+  background:var(--accent-wash);
+  border:1.5px solid var(--accent-dim);
+  color:var(--accent);
+  transition:background .15s ease, border-color .15s ease, color .15s ease;
+}
+.live-compose-actions .send svg{ width:19px; height:19px; flex:none; }
+.live-compose-actions .send:hover,
+.live-compose-actions .send:focus-visible{
+  background:var(--accent); border-color:var(--accent); color:var(--surface);
+  transform:none; box-shadow:0 2px 9px var(--shadow-glow);
+}
+.live-compose-actions .send:active{ transform:scale(.94); }
+.live-compose-actions .send:disabled{
+  background:transparent; border-color:var(--c-line);
+  color:var(--ink-4); opacity:1; cursor:wait; transform:none;
+}

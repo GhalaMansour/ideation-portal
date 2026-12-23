@@ -49,6 +49,14 @@
   --accent-wash-soft:rgba(8,112,208,.05);
   --accent-glow:rgba(8,112,208,.16);
   --accent-dim:rgba(8,112,208,.25);
+  /* The outline of a control has to be seen to be an outline.
+     --accent-dim is a 1.43:1 whisper on white - fine behind a
+     filled shape, useless as the edge that says "this is a
+     button". Measured on the live page: .75 of the accent over
+     white is 3.22:1, the first step past what WCAG asks of a
+     non-text control, and still a thin line against a solid
+     pill three times its area. */
+  --accent-ring:rgba(8,112,208,.75);
   --accent-tint:#f2f8ff;
   --accent-tint-strong:#e6f2ff;
   --surface:#fff;
@@ -323,7 +331,7 @@ fieldset.reviewer > legend { grid-column:1/-1; }
   display:inline-flex; align-items:center; justify-content:center;
   border-radius:var(--r-pill); box-shadow:none;
   background:var(--accent-wash);
-  border:1.5px solid var(--accent-dim);
+  border:1.5px solid var(--accent-ring);
   color:var(--accent);
   transition:background .15s ease, border-color .15s ease, color .15s ease;
 }

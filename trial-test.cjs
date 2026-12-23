@@ -550,4 +550,12 @@ test('the send button is a different shape, not a paler pill', () => {
   assert.ok(/border-radius:var\(--r-pill\)/.test(rule), 'round, so the eye separates it from the pill');
   assert.ok(/(width:44px)/.test(rule) && /height:44px/.test(rule), 'and still a 44px target');
   assert.ok(!/#[0-9a-f]{3,6}/i.test(rule), 'colours come from the tokens: ' + rule);
+  /* The ring is the only thing drawing the circle, so it has to
+     clear the 3:1 WCAG asks of a non-text control. Measured on
+     the live page, the accent at .75 over white is 3.22:1; the
+     .25 it started at was 1.43:1 and drew nothing. */
+  assert.ok(/border:1\.5px solid var\(--accent-ring\)/.test(rule),
+    'the outline uses the ring token, not a value that cannot be seen');
+  const alpha = +(css.match(/--accent-ring:rgba\(8,112,208,(\.[0-9]+)\)/) || [,0])[1];
+  assert.ok(alpha >= 0.75, 'the ring was measured at .75 for 3.22:1; it cannot be faded back');
 });
